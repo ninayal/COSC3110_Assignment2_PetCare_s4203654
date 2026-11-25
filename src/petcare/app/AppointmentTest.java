@@ -59,7 +59,6 @@ public class AppointmentTest {
             System.out.println("PASSED: " + e.getMessage());
         }
 
-
         // ==========================================
         // TEST 3: Invalid microchip number
         // ==========================================
