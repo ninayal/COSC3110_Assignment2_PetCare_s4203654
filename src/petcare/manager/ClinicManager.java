@@ -1,10 +1,13 @@
 package petcare.manager;
+
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.model.Appointment;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+
 /**
  * Manages owners, pets and appointments registered with the clinic.
  *
@@ -15,11 +18,70 @@ public class ClinicManager {
     private final ArrayList<Owner> owners;
     private final ArrayList<Pet> pets;
     private final ArrayList<Appointment> appointments;
+
     // Constructor
     public ClinicManager() {
         owners = new ArrayList<>();
         pets = new ArrayList<>();
         appointments = new ArrayList<>();
+    }
+    // ==============================
+    // APPOINTMENT DOCUMENTS
+    // ==============================
+
+    public void addAppointmentDocument(String appointmentId, String documentName) {
+        Appointment appointment = findAppointmentById(appointmentId);
+        if (appointment == null) {
+            throw new IllegalArgumentException("Appointment not found.");
+        }
+        appointment.addDocument(documentName);
+    }
+
+// ==============================
+// WELLNESS PLAN ALERTS
+// ==============================
+
+    // Return pets whose plans expire within the next 30 days
+    public ArrayList<Pet> getUpcomingWellnessPlanAlerts() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime limit = now.plusDays(30);
+        ArrayList<Pet> alerts = new ArrayList<>();
+        for (Pet pet : pets) {
+            LocalDateTime expiry = pet.getWellnessPlanExpiryDate();
+            if (!expiry.isBefore(now) && !expiry.isAfter(limit)) {
+                alerts.add(pet);
+            }
+        }
+        alerts.sort(Comparator.comparing(Pet::getWellnessPlanExpiryDate));
+        return alerts;
+    }
+
+    // Return pets whose wellness plans have expired
+    public ArrayList<Pet> getExpiredWellnessPlans() {
+        LocalDateTime now = LocalDateTime.now();
+        ArrayList<Pet> expired = new ArrayList<>();
+        for (Pet pet : pets) {
+            if (pet.getWellnessPlanExpiryDate().isBefore(now)) {
+                expired.add(pet);
+            }
+        }
+        expired.sort(Comparator.comparing(Pet::getWellnessPlanExpiryDate));
+        return expired;
+    }
+
+    // Return the current wellness alert status of a pet
+    public String getWellnessAlertStatus(Pet pet) {
+        if (pet == null) {
+            throw new IllegalArgumentException("Pet cannot be null.");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (pet.getWellnessPlanExpiryDate().isBefore(now)) {
+            return "EXPIRED";
+        }
+        if (!pet.getWellnessPlanExpiryDate().isAfter(now.plusDays(30))) {
+            return "EXPIRING SOON";
+        }
+        return "ACTIVE";
     }
 
     // ==============================

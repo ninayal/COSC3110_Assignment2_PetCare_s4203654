@@ -1,11 +1,15 @@
+
 package petcare.ui;
+
 import petcare.manager.ClinicManager;
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.model.Appointment;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Scanner;
+
 /**
  * Handles the console menu for the PetCare system.
  *
@@ -14,6 +18,7 @@ import java.util.Scanner;
 public class ConsoleMenu {
     private final ClinicManager manager;
     private final Scanner scanner;
+
     public ConsoleMenu(ClinicManager manager, Scanner scanner) {
         this.manager = manager;
         this.scanner = scanner;
@@ -37,7 +42,7 @@ public class ConsoleMenu {
                     appointmentMenu();
                     break;
                 case "4":
-                    System.out.println("Clinic Dashboard - Coming next.");
+                    clinicDashboard();
                     break;
                 case "5":
                     running = false;
@@ -409,11 +414,10 @@ public class ConsoleMenu {
         }
     }
 
-    // Create a new appointment
     private void createAppointment() {
         try {
             System.out.println("\n--- Create Appointment ---");
-            System.out.print("Enter appointment ID (a- followed by 10 digits): ");
+            System.out.print("Enter appointment ID: ");
             String id = scanner.nextLine().trim();
             System.out.print("Enter owner ID: ");
             String ownerId = scanner.nextLine().trim();
@@ -428,30 +432,21 @@ public class ConsoleMenu {
             double baseFee = Double.parseDouble(scanner.nextLine().trim());
             LocalDateTime bookingDate = LocalDateTime.now();
             Appointment appointment = new Appointment(
-                    id,
-                    bookingDate,
-                    ownerId,
-                    microchip,
-                    appointmentDate,
-                    priority,
-                    baseFee
+                    id, bookingDate, ownerId, microchip,
+                    appointmentDate, priority, baseFee
             );
             manager.addAppointment(appointment);
             System.out.println("Appointment created successfully.");
-            System.out.println("Booking date: " + bookingDate);
-            System.out.println("Appointment date: " + appointment.getAppointmentDate());
-            System.out.println("Priority: " + appointment.getPriority());
-            System.out.println("Base fee: " + appointment.getBaseFee());
-            System.out.println("Calculated fee: " + appointment.getFee());
-            System.out.println("Status: " + appointment.getStatus());
+            displayAppointmentDetails(appointment);
         } catch (DateTimeParseException e) {
             System.out.println("Error: Invalid date format. Use yyyy-MM-ddTHH:mm.");
+        } catch (NumberFormatException e) {
+            System.out.println("Error: Base fee must be a valid number.");
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }
 
-    // Display all appointments
     private void viewAllAppointments() {
         System.out.println("\n--- Appointment Records ---");
         if (manager.getAllAppointments().isEmpty()) {
@@ -461,11 +456,9 @@ public class ConsoleMenu {
         for (Appointment appointment : manager.getAllAppointments()) {
             displayAppointmentDetails(appointment);
         }
-        System.out.println("--------------------------------");
         System.out.println("Total appointments: " + manager.getAllAppointments().size());
     }
 
-    // Search for an appointment by ID
     private void searchAppointment() {
         System.out.println("\n--- Search Appointment ---");
         System.out.print("Enter appointment ID: ");
@@ -478,7 +471,6 @@ public class ConsoleMenu {
         displayAppointmentDetails(appointment);
     }
 
-    // Display one appointment
     private void displayAppointmentDetails(Appointment appointment) {
         System.out.println("--------------------------------");
         System.out.println("Appointment ID: " + appointment.getId());
@@ -493,23 +485,21 @@ public class ConsoleMenu {
         System.out.println("Documents: " + appointment.getDocuments());
     }
 
-    // Add a PDF document
     private void addAppointmentDocument() {
         try {
             System.out.println("\n--- Add PDF Document ---");
             System.out.print("Enter appointment ID: ");
             String id = scanner.nextLine().trim();
-            Appointment appointment = manager.findAppointmentById(id);
-            if (appointment == null) {
+            if (manager.findAppointmentById(id) == null) {
                 System.out.println("Appointment not found.");
                 return;
             }
             System.out.print("Enter document name (e.g. BloodTest.pdf): ");
             String documentName = scanner.nextLine().trim();
-            String filename = appointment.getId() + "_"
-                    + appointment.getMicrochipNumber() + "_"
-                    + documentName;
-            appointment.addDocument(filename);
+            String filename = id + "_"
+                    + manager.findAppointmentById(id).getMicrochipNumber()
+                    + "_" + documentName;
+            manager.addAppointmentDocument(id, filename);
             System.out.println("Document added successfully.");
             System.out.println("Saved filename: " + filename);
         } catch (IllegalArgumentException e) {
@@ -517,7 +507,6 @@ public class ConsoleMenu {
         }
     }
 
-    // Update appointment status
     private void updateAppointmentStatus() {
         try {
             System.out.println("\n--- Update Appointment Status ---");
@@ -550,7 +539,6 @@ public class ConsoleMenu {
         }
     }
 
-    // Upgrade appointment priority
     private void upgradeAppointmentPriority() {
         try {
             System.out.println("\n--- Upgrade Appointment Priority ---");
@@ -585,7 +573,6 @@ public class ConsoleMenu {
         }
     }
 
-    // Delete an appointment
     private void deleteAppointment() {
         try {
             System.out.println("\n--- Delete Appointment ---");
@@ -608,5 +595,91 @@ public class ConsoleMenu {
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
+    }
+
+    // ==============================
+    // CLINIC DASHBOARD
+    // ==============================
+
+    private void clinicDashboard() {
+        System.out.println("\n================================");
+        System.out.println("         CLINIC DASHBOARD");
+        System.out.println("================================");
+
+        displayTriageQueue();
+        displayWellnessPlanAlerts();
+
+        System.out.println("\n================================");
+        System.out.println("       END OF DASHBOARD");
+        System.out.println("================================");
+    }
+
+    // Display active appointments in priority order
+    private void displayTriageQueue() {
+        System.out.println("\n--- TRIAGE QUEUE ---");
+
+        ArrayList<Appointment> queue = manager.getTriageQueue();
+
+        if (queue.isEmpty()) {
+            System.out.println("No active appointments.");
+            return;
+        }
+
+        for (Appointment appointment : queue) {
+            System.out.println("--------------------------------");
+            System.out.println("Appointment ID: " + appointment.getId());
+            System.out.println("Owner ID: " + appointment.getOwnerId());
+            System.out.println("Microchip: " + appointment.getMicrochipNumber());
+            System.out.println("Priority: " + appointment.getPriority());
+            System.out.println("Appointment date: " + appointment.getAppointmentDate());
+            System.out.println("Status: " + appointment.getStatus());
+        }
+
+        System.out.println("--------------------------------");
+        System.out.println("Active appointments: " + queue.size());
+    }
+
+    // Display upcoming and expired wellness plans separately
+    private void displayWellnessPlanAlerts() {
+        System.out.println("\n--- WELLNESS PLAN ALERTS ---");
+
+        ArrayList<Pet> upcomingAlerts =
+                manager.getUpcomingWellnessPlanAlerts();
+
+        System.out.println("\nEXPIRING WITHIN 30 DAYS");
+
+        if (upcomingAlerts.isEmpty()) {
+            System.out.println("No upcoming wellness plan expirations.");
+        } else {
+            for (Pet pet : upcomingAlerts) {
+                System.out.println("--------------------------------");
+                System.out.println("Pet name: " + pet.getName());
+                System.out.println("Microchip: " + pet.getMicrochipNumber());
+                System.out.println("Owner ID: " + pet.getOwnerId());
+                System.out.println("Expiry date: " + pet.getWellnessPlanExpiryDate());
+                System.out.println("Alert: "
+                        + manager.getWellnessAlertStatus(pet));
+            }
+        }
+
+        System.out.println("\nEXPIRED WELLNESS PLANS");
+
+        ArrayList<Pet> expiredPets =
+                manager.getExpiredWellnessPlans();
+
+        if (expiredPets.isEmpty()) {
+            System.out.println("No expired wellness plans.");
+        } else {
+            for (Pet pet : expiredPets) {
+                System.out.println("--------------------------------");
+                System.out.println("Pet name: " + pet.getName());
+                System.out.println("Microchip: " + pet.getMicrochipNumber());
+                System.out.println("Owner ID: " + pet.getOwnerId());
+                System.out.println("Expiry date: " + pet.getWellnessPlanExpiryDate());
+                System.out.println("Alert: "
+                        + manager.getWellnessAlertStatus(pet));
+            }
+        }
+        System.out.println("--------------------------------");
     }
 }
