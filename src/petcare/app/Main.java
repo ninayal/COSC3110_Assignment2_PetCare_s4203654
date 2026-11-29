@@ -1,5 +1,4 @@
 package petcare.app;
-
 import petcare.manager.ClinicManager;
 import petcare.model.Owner;
 import petcare.model.Pet;
@@ -8,11 +7,9 @@ import petcare.persistence.OwnerFileHandler;
 import petcare.persistence.PetFileHandler;
 import petcare.persistence.AppointmentFileHandler;
 import petcare.ui.ConsoleMenu;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Scanner;
-
 /**
  * Starts the PetCare management system.
  *

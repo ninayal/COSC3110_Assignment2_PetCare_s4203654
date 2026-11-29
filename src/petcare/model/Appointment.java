@@ -1,8 +1,6 @@
 package petcare.model;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-
 /**
  * Represents an appointment booked for a pet at the clinic.
  *
@@ -17,17 +15,13 @@ public class Appointment {
     // Appointment details
     private final LocalDateTime appointmentDate;
     private String priority;
-
-    // Attached document filenames
+    // Stores attached document filenames
     private final ArrayList<String> documents;
-
     // Fee information
     private final double baseFee;
     private double fee;
-
     // Current appointment status
     private String status;
-
     // Constructor
     public Appointment(
             String id,
@@ -37,45 +31,35 @@ public class Appointment {
             LocalDateTime appointmentDate,
             String priority,
             double baseFee) {
-
         // Validate appointment ID
         if (id == null || !id.matches("a-[0-9]{10}")) {
             throw new IllegalArgumentException("Invalid appointment ID.");
         }
-
         // Validate booking date
         if (bookingDate == null) {
-            throw new IllegalArgumentException(
-                    "Booking date cannot be null.");
+            throw new IllegalArgumentException("Booking date cannot be null.");
         }
-
         // Validate owner ID
         if (ownerId == null || !ownerId.matches("o-[0-9]{7}")) {
             throw new IllegalArgumentException("Invalid owner ID.");
         }
-
         // Validate microchip number
         if (microchipNumber == null ||
                 !microchipNumber.matches("[0-9]{10}")) {
             throw new IllegalArgumentException(
                     "Microchip number must contain exactly 10 digits.");
         }
-
         // Validate appointment date
         if (appointmentDate == null ||
-                appointmentDate.toLocalDate()
-                        .isBefore(bookingDate.toLocalDate())) {
+                appointmentDate.toLocalDate().isBefore(bookingDate.toLocalDate())) {
             throw new IllegalArgumentException(
                     "Appointment date cannot be before booking date.");
         }
-
         // Validate priority
         validatePriority(priority);
-
         // Emergency appointments must be on the booking date
         if (priority.equals("Emergency") &&
-                !appointmentDate.toLocalDate()
-                        .equals(bookingDate.toLocalDate())) {
+                !appointmentDate.toLocalDate().equals(bookingDate.toLocalDate())) {
             throw new IllegalArgumentException(
                     "Emergency appointments must be on the booking date.");
         }
@@ -141,109 +125,58 @@ public class Appointment {
     public String getStatus() {
         return status;
     }
-
     // Add a document to the appointment
     public void addDocument(String filename) {
-
         String prefix = id + "_" + microchipNumber + "_";
-
-        if (filename == null || filename.trim().isEmpty()) {
+        if (filename == null || !filename.startsWith(prefix) || !filename.endsWith(".pdf") || filename.length() <= prefix.length() + 4) {
             throw new IllegalArgumentException(
-                    "Document filename cannot be empty.");
+                    "Invalid document filename format.");
         }
-
-        // Check exact appointment ID and microchip prefix
-        if (!filename.startsWith(prefix)) {
-            throw new IllegalArgumentException(
-                    "Document must start with Appointment ID and microchip number.");
-        }
-
-        // Extract the document name
-        String documentName = filename.substring(prefix.length());
-
-        // Validate document name and PDF extension
-        if (!documentName.matches(
-                "[A-Za-z0-9][A-Za-z0-9 _-]*\\.pdf")) {
-
-            throw new IllegalArgumentException(
-                    "Document must follow the format: "
-                            + "AppointmentID_MicrochipNumber_DocumentName.pdf");
-        }
-
-        // Prevent duplicate document filenames
-        if (documents.contains(filename)) {
-            throw new IllegalArgumentException(
-                    "Document already exists.");
-        }
-
         documents.add(filename);
     }
-
     // Update appointment status
     public void updateStatus(String newStatus) {
-
-        if ("Scheduled".equals(status) &&
-                "InTreatment".equals(newStatus)) {
-
+        if (status.equals("Scheduled") && newStatus.equals("InTreatment")) {
             status = newStatus;
-
-        } else if ("InTreatment".equals(status) &&
-                "Discharged".equals(newStatus)) {
-
+        } else if (status.equals("InTreatment") &&
+                newStatus.equals("Discharged")) {
             status = newStatus;
-
         } else {
             throw new IllegalArgumentException(
                     "Invalid appointment status update.");
         }
     }
-
     // Upgrade appointment priority
     public void upgradePriority(String newPriority) {
-
         validatePriority(newPriority);
-
         if (status.equals("Discharged")) {
             throw new IllegalArgumentException(
                     "Cannot change priority after discharge.");
         }
-
-        if (getPriorityLevel(newPriority) <=
-                getPriorityLevel(priority)) {
-
+        if (getPriorityLevel(newPriority) <= getPriorityLevel(priority)) {
             throw new IllegalArgumentException(
                     "Priority can only be upgraded.");
         }
-
         if (newPriority.equals("Emergency") &&
-                !appointmentDate.toLocalDate()
-                        .equals(bookingDate.toLocalDate())) {
-
+                !appointmentDate.toLocalDate().equals(bookingDate.toLocalDate())) {
             throw new IllegalArgumentException(
                     "Emergency appointments must be on the booking date.");
         }
-
-        // Update priority and recalculate fee
+        // Update priority and recalculate the fee
         priority = newPriority;
         fee = calculateFee(baseFee, priority);
     }
-
-    // Validate appointment priority
+    // Check if the priority is valid
     private void validatePriority(String priority) {
-
         if (priority == null ||
                 !(priority.equals("Routine") ||
                         priority.equals("Urgent") ||
                         priority.equals("Emergency"))) {
-
-            throw new IllegalArgumentException(
-                    "Invalid appointment priority.");
+            throw new IllegalArgumentException("Invalid appointment priority.");
         }
     }
-
-    // Return priority level
+    // Return a number based on priority level
     private int getPriorityLevel(String priority) {
-
         switch (priority) {
             case "Routine":
                 return 1;
@@ -252,34 +185,25 @@ public class Appointment {
             case "Emergency":
                 return 3;
             default:
-                throw new IllegalArgumentException(
-                        "Invalid priority.");
+                throw new IllegalArgumentException("Invalid priority.");
         }
     }
-
-    // Calculate final fee based on priority
+    // Calculate the final fee based on priority
     private double calculateFee(double baseFee, String priority) {
-
         double finalFee;
-
         switch (priority) {
             case "Routine":
                 finalFee = baseFee;
                 break;
-
             case "Urgent":
                 finalFee = baseFee * 1.25;
                 break;
-
             case "Emergency":
                 finalFee = baseFee * 1.50;
                 break;
-
             default:
-                throw new IllegalArgumentException(
-                        "Invalid appointment priority.");
+                throw new IllegalArgumentException("Invalid priority.");
         }
-
         return Math.round(finalFee * 100.0) / 100.0;
     }
 }
