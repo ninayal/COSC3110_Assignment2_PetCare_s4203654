@@ -1,9 +1,9 @@
 package petcare.ui;
 
 import petcare.manager.ClinicManager;
+import petcare.model.Appointment;
 import petcare.model.Owner;
 import petcare.model.Pet;
-import petcare.model.Appointment;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -26,25 +26,80 @@ public class ConsoleMenu {
 
     // Read user input and allow cancellation
     private String readInput(String prompt) {
-        System.out.print(prompt);
-        String input = scanner.nextLine().trim();
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
 
-        if (input.equalsIgnoreCase("CANCEL")) {
-            return null;
+            if (input.equalsIgnoreCase("CANCEL")) {
+                return null;
+            }
+
+            if (input.isEmpty()) {
+                System.out.println("Input cannot be empty. Please try again.");
+                continue;
+            }
+
+            return input;
         }
-
-        return input;
     }
 
+    //improve date input validation
+    private LocalDateTime readDateTime(String prompt) {
+        while (true) {
+            String input = readInput(prompt);
+
+            if (input == null) {
+                return null;
+            }
+            try {
+                return LocalDateTime.parse(input);
+            } catch (DateTimeParseException e) {
+                System.out.println("Invalid date format. Use yyyy-MM-ddTHH:mm.");
+            }
+        }
+    }
+
+
+    private Double readPositiveDouble(String prompt) {
+        while (true) {
+            String input = readInput(prompt);
+
+            if (input == null) {
+                return null;
+            }
+
+            try {
+                double value = Double.parseDouble(input);
+
+                if (value <= 0 || !Double.isFinite(value)) {
+                    System.out.println("Amount must be a finite number greater than zero.");
+                    continue;
+                }
+
+                return value;
+
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid amount. Please enter a valid number.");
+            }
+        }
+    }
+
+
+    private String readMenuChoice(String prompt) {
+        System.out.print(prompt);
+        return scanner.nextLine().trim();
+    }
+
+
     // Main menu
+
     public void start() {
         boolean running = true;
 
         while (running) {
             displayMainMenu();
-            System.out.print("Enter your choice: ");
 
-            String choice = scanner.nextLine().trim();
+            String choice = readMenuChoice("Enter your choice: ");
 
             switch (choice) {
                 case "1":
@@ -68,6 +123,7 @@ public class ConsoleMenu {
         }
     }
 
+
     private void displayMainMenu() {
         System.out.println("\n================================");
         System.out.println("       PETCARE MANAGEMENT");
@@ -84,6 +140,7 @@ public class ConsoleMenu {
     // OWNER MANAGEMENT
     // ==============================
 
+
     private void ownerMenu() {
         boolean running = true;
 
@@ -98,9 +155,8 @@ public class ConsoleMenu {
             System.out.println("5. Delete Owner");
             System.out.println("6. Back to Main Menu");
             System.out.println("================================");
-            System.out.print("Enter your choice: ");
 
-            String choice = scanner.nextLine().trim();
+            String choice = readMenuChoice("Enter your choice: ");
 
             switch (choice) {
                 case "1":
@@ -126,6 +182,7 @@ public class ConsoleMenu {
             }
         }
     }
+
 
     private void addOwner() {
         try {
@@ -302,6 +359,7 @@ public class ConsoleMenu {
     // PET MANAGEMENT
     // ==============================
 
+
     private void petMenu() {
         boolean running = true;
 
@@ -316,9 +374,8 @@ public class ConsoleMenu {
             System.out.println("5. Delete Pet");
             System.out.println("6. Back to Main Menu");
             System.out.println("================================");
-            System.out.print("Enter your choice: ");
 
-            String choice = scanner.nextLine().trim();
+            String choice = readMenuChoice("Enter your choice: ");
 
             switch (choice) {
                 case "1":
@@ -344,6 +401,7 @@ public class ConsoleMenu {
             }
         }
     }
+
 
     private void addPet() {
         try {
@@ -387,14 +445,12 @@ public class ConsoleMenu {
                 return;
             }
 
-            String expiryInput = readInput("Enter wellness plan expiry date (yyyy-MM-ddTHH:mm): ");
+            LocalDateTime expiryDate = readDateTime("Enter wellness plan expiry date (yyyy-MM-ddTHH:mm): ");
 
-            if (expiryInput == null) {
+            if (expiryDate == null) {
                 System.out.println("Operation cancelled.");
                 return;
             }
-
-            LocalDateTime expiryDate = LocalDateTime.parse(expiryInput);
 
             Pet pet = new Pet(microchip, name, species, ownerId, expiryDate);
 
@@ -402,12 +458,11 @@ public class ConsoleMenu {
 
             System.out.println("Pet registered successfully.");
 
-        } catch (DateTimeParseException e) {
-            System.out.println("Error: Invalid date format. Use yyyy-MM-ddTHH:mm.");
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }
+
 
     private void viewAllPets() {
         System.out.println("\n--- Pet Records ---");
@@ -432,11 +487,17 @@ public class ConsoleMenu {
         System.out.println("Total pets: " + pets.size());
     }
 
+
     private void searchPet() {
         System.out.println("\n--- Search Pet ---");
+        System.out.println("Type CANCEL to return to the menu.");
 
-        System.out.print("Enter microchip number: ");
-        String microchip = scanner.nextLine().trim();
+        String microchip = readInput("Enter microchip number: ");
+
+        if (microchip == null) {
+            System.out.println("Search cancelled.");
+            return;
+        }
 
         Pet pet = manager.findPetByMicrochip(microchip);
 
@@ -488,21 +549,17 @@ public class ConsoleMenu {
                 return;
             }
 
-            String expiryInput = readInput("Enter new expiry date (yyyy-MM-ddTHH:mm): ");
+            LocalDateTime expiryDate = readDateTime("Enter new expiry date (yyyy-MM-ddTHH:mm): ");
 
-            if (expiryInput == null) {
+            if (expiryDate == null) {
                 System.out.println("Operation cancelled. No changes made.");
                 return;
             }
-
-            LocalDateTime expiryDate = LocalDateTime.parse(expiryInput);
 
             manager.updatePet(microchip, name, species, expiryDate);
 
             System.out.println("Pet updated successfully.");
 
-        } catch (DateTimeParseException e) {
-            System.out.println("Error: Invalid date format. Use yyyy-MM-ddTHH:mm.");
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
@@ -548,6 +605,7 @@ public class ConsoleMenu {
     // APPOINTMENT MANAGEMENT
     // ==============================
 
+
     private void appointmentMenu() {
         boolean running = true;
 
@@ -564,9 +622,8 @@ public class ConsoleMenu {
             System.out.println("7. Delete Appointment");
             System.out.println("8. Back to Main Menu");
             System.out.println("================================");
-            System.out.print("Enter your choice: ");
 
-            String choice = scanner.nextLine().trim();
+            String choice = readMenuChoice("Enter your choice: ");
 
             switch (choice) {
                 case "1":
@@ -623,13 +680,12 @@ public class ConsoleMenu {
                 return;
             }
 
-            String appointmentDateInput = readInput("Enter appointment date (yyyy-MM-ddTHH:mm): ");
-            if (appointmentDateInput == null) {
+            LocalDateTime appointmentDate = readDateTime("Enter appointment date (yyyy-MM-ddTHH:mm): ");
+
+            if (appointmentDate == null) {
                 System.out.println("Operation cancelled.");
                 return;
             }
-
-            LocalDateTime appointmentDate = LocalDateTime.parse(appointmentDateInput);
 
             System.out.println("Priority options: Routine, Urgent, Emergency");
 
@@ -639,13 +695,11 @@ public class ConsoleMenu {
                 return;
             }
 
-            String feeInput = readInput("Enter base fee: ");
-            if (feeInput == null) {
+            Double baseFee = readPositiveDouble("Enter base fee: ");
+            if (baseFee == null) {
                 System.out.println("Operation cancelled.");
                 return;
             }
-
-            double baseFee = Double.parseDouble(feeInput);
 
             LocalDateTime bookingDate = LocalDateTime.now();
 
@@ -656,10 +710,6 @@ public class ConsoleMenu {
             System.out.println("Appointment created successfully.");
             displayAppointmentDetails(appointment);
 
-        } catch (DateTimeParseException e) {
-            System.out.println("Error: Invalid date format. Use yyyy-MM-ddTHH:mm.");
-        } catch (NumberFormatException e) {
-            System.out.println("Error: Base fee must be a valid number.");
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
@@ -682,11 +732,17 @@ public class ConsoleMenu {
         System.out.println("Total appointments: " + appointments.size());
     }
 
+
     private void searchAppointment() {
         System.out.println("\n--- Search Appointment ---");
+        System.out.println("Type CANCEL to return to the menu.");
 
-        System.out.print("Enter appointment ID: ");
-        String id = scanner.nextLine().trim();
+        String id = readInput("Enter appointment ID: ");
+
+        if (id == null) {
+            System.out.println("Search cancelled.");
+            return;
+        }
 
         Appointment appointment = manager.findAppointmentById(id);
 
