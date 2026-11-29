@@ -1,10 +1,10 @@
-
 package petcare.ui;
 
 import petcare.manager.ClinicManager;
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.model.Appointment;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -24,13 +24,28 @@ public class ConsoleMenu {
         this.scanner = scanner;
     }
 
+    // Read user input and allow cancellation
+    private String readInput(String prompt) {
+        System.out.print(prompt);
+        String input = scanner.nextLine().trim();
+
+        if (input.equalsIgnoreCase("CANCEL")) {
+            return null;
+        }
+
+        return input;
+    }
+
     // Main menu
     public void start() {
         boolean running = true;
+
         while (running) {
             displayMainMenu();
             System.out.print("Enter your choice: ");
+
             String choice = scanner.nextLine().trim();
+
             switch (choice) {
                 case "1":
                     ownerMenu();
@@ -71,6 +86,7 @@ public class ConsoleMenu {
 
     private void ownerMenu() {
         boolean running = true;
+
         while (running) {
             System.out.println("\n================================");
             System.out.println("       OWNER DIRECTORY");
@@ -83,7 +99,9 @@ public class ConsoleMenu {
             System.out.println("6. Back to Main Menu");
             System.out.println("================================");
             System.out.print("Enter your choice: ");
+
             String choice = scanner.nextLine().trim();
+
             switch (choice) {
                 case "1":
                     addOwner();
@@ -112,15 +130,31 @@ public class ConsoleMenu {
     private void addOwner() {
         try {
             System.out.println("\n--- Add Owner ---");
-            System.out.print("Enter owner ID: ");
-            String id = scanner.nextLine().trim();
-            System.out.print("Enter full name: ");
-            String name = scanner.nextLine().trim();
-            System.out.print("Enter phone number: ");
-            String phone = scanner.nextLine().trim();
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String id = readInput("Enter owner ID: ");
+            if (id == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            String name = readInput("Enter full name: ");
+            if (name == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            String phone = readInput("Enter phone number: ");
+            if (phone == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
             Owner owner = new Owner(id, name, phone);
             manager.addOwner(owner);
+
             System.out.println("Owner added successfully.");
+
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
@@ -128,24 +162,37 @@ public class ConsoleMenu {
 
     private void viewAllOwners() {
         System.out.println("\n--- Owner Directory ---");
-        if (manager.getAllOwners().isEmpty()) {
+
+        ArrayList<Owner> owners = manager.getAllOwners();
+
+        if (owners.isEmpty()) {
             System.out.println("No owners found.");
             return;
         }
-        for (Owner owner : manager.getAllOwners()) {
+
+        for (Owner owner : owners) {
             System.out.println("--------------------------------");
             System.out.println("ID: " + owner.getId());
             System.out.println("Name: " + owner.getFullName());
             System.out.println("Phone: " + owner.getPhoneNumber());
         }
+
         System.out.println("--------------------------------");
-        System.out.println("Total owners: " + manager.getAllOwners().size());
+        System.out.println("Total owners: " + owners.size());
     }
+
 
     private void searchOwner() {
         System.out.println("\n--- Search Owner ---");
-        System.out.print("Enter owner ID: ");
-        String id = scanner.nextLine().trim();
+        System.out.println("Type CANCEL to return to the menu.");
+
+        String id = readInput("Enter owner ID: ");
+
+        if (id == null) {
+            System.out.println("Search cancelled.");
+            return;
+        }
+
         Owner owner = manager.findOwnerById(id);
         if (owner == null) {
             System.out.println("Owner not found.");
@@ -160,45 +207,92 @@ public class ConsoleMenu {
     private void updateOwner() {
         try {
             System.out.println("\n--- Update Owner ---");
-            System.out.print("Enter owner ID: ");
-            String id = scanner.nextLine().trim();
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String id = readInput("Enter owner ID: ");
+            if (id == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
             Owner owner = manager.findOwnerById(id);
+
             if (owner == null) {
                 System.out.println("Owner not found.");
                 return;
             }
+
             System.out.println("Current name: " + owner.getFullName());
             System.out.println("Current phone: " + owner.getPhoneNumber());
-            System.out.print("Enter new full name: ");
-            String name = scanner.nextLine().trim();
-            System.out.print("Enter new phone number: ");
-            String phone = scanner.nextLine().trim();
+
+            String name = readInput("Enter new full name: ");
+            if (name == null) {
+                System.out.println("Operation cancelled. No changes made.");
+                return;
+            }
+
+            String phone = readInput("Enter new phone number: ");
+            if (phone == null) {
+                System.out.println("Operation cancelled. No changes made.");
+                return;
+            }
+
             manager.updateOwner(id, name, phone);
             System.out.println("Owner updated successfully.");
+
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }
 
+    // Reuse the same confirmation logic for all deletion operations.
+
+    private boolean confirmDeletion() {
+        while (true) {
+            String confirmation = readInput("Confirm deletion? (Y/N): ");
+
+            if (confirmation == null || confirmation.equalsIgnoreCase("N")) {
+                return false;
+            }
+
+            if (confirmation.equalsIgnoreCase("Y")) {
+                return true;
+            }
+
+            System.out.println("Invalid input. Please enter Y or N.");
+        }
+    }
+
+
     private void deleteOwner() {
         try {
             System.out.println("\n--- Delete Owner ---");
-            System.out.print("Enter owner ID: ");
-            String id = scanner.nextLine().trim();
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String id = readInput("Enter owner ID: ");
+
+            if (id == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
             Owner owner = manager.findOwnerById(id);
+
             if (owner == null) {
                 System.out.println("Owner not found.");
                 return;
             }
+
             System.out.println("Owner: " + owner.getFullName());
-            System.out.print("Confirm deletion? (Y/N): ");
-            String confirmation = scanner.nextLine().trim();
-            if (confirmation.equalsIgnoreCase("Y")) {
-                manager.deleteOwner(id);
-                System.out.println("Owner deleted successfully.");
-            } else {
+
+            if (!confirmDeletion()) {
                 System.out.println("Deletion cancelled.");
+                return;
             }
+
+            manager.deleteOwner(id);
+            System.out.println("Owner deleted successfully.");
+
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
@@ -210,6 +304,7 @@ public class ConsoleMenu {
 
     private void petMenu() {
         boolean running = true;
+
         while (running) {
             System.out.println("\n================================");
             System.out.println("          PET RECORDS");
@@ -222,7 +317,9 @@ public class ConsoleMenu {
             System.out.println("6. Back to Main Menu");
             System.out.println("================================");
             System.out.print("Enter your choice: ");
+
             String choice = scanner.nextLine().trim();
+
             switch (choice) {
                 case "1":
                     addPet();
@@ -251,23 +348,60 @@ public class ConsoleMenu {
     private void addPet() {
         try {
             System.out.println("\n--- Register Pet ---");
-            System.out.print("Enter microchip number: ");
-            String microchip = scanner.nextLine().trim();
-            System.out.print("Enter pet name: ");
-            String name = scanner.nextLine().trim();
-            System.out.print("Enter species: ");
-            String species = scanner.nextLine().trim();
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String microchip = readInput("Enter microchip number: ");
+            if (microchip == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            String name = readInput("Enter pet name: ");
+            if (name == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            String species = readInput("Enter species: ");
+            if (species == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
             System.out.println("\nRegistered owners:");
-            for (Owner owner : manager.getAllOwners()) {
+
+            ArrayList<Owner> owners = manager.getAllOwners();
+
+            if (owners.isEmpty()) {
+                System.out.println("No registered owners available.");
+                return;
+            }
+
+            for (Owner owner : owners) {
                 System.out.println(owner.getId() + " | " + owner.getFullName());
             }
-            System.out.print("Enter owner ID: ");
-            String ownerId = scanner.nextLine().trim();
-            System.out.print("Enter wellness plan expiry date (yyyy-MM-ddTHH:mm): ");
-            LocalDateTime expiryDate = LocalDateTime.parse(scanner.nextLine().trim());
+
+            String ownerId = readInput("Enter owner ID: ");
+            if (ownerId == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            String expiryInput = readInput("Enter wellness plan expiry date (yyyy-MM-ddTHH:mm): ");
+
+            if (expiryInput == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            LocalDateTime expiryDate = LocalDateTime.parse(expiryInput);
+
             Pet pet = new Pet(microchip, name, species, ownerId, expiryDate);
+
             manager.addPet(pet);
+
             System.out.println("Pet registered successfully.");
+
         } catch (DateTimeParseException e) {
             System.out.println("Error: Invalid date format. Use yyyy-MM-ddTHH:mm.");
         } catch (IllegalArgumentException e) {
@@ -277,11 +411,15 @@ public class ConsoleMenu {
 
     private void viewAllPets() {
         System.out.println("\n--- Pet Records ---");
-        if (manager.getAllPets().isEmpty()) {
+
+        ArrayList<Pet> pets = manager.getAllPets();
+
+        if (pets.isEmpty()) {
             System.out.println("No pets found.");
             return;
         }
-        for (Pet pet : manager.getAllPets()) {
+
+        for (Pet pet : pets) {
             System.out.println("--------------------------------");
             System.out.println("Microchip: " + pet.getMicrochipNumber());
             System.out.println("Name: " + pet.getName());
@@ -289,19 +427,24 @@ public class ConsoleMenu {
             System.out.println("Owner ID: " + pet.getOwnerId());
             System.out.println("Wellness expiry: " + pet.getWellnessPlanExpiryDate());
         }
+
         System.out.println("--------------------------------");
-        System.out.println("Total pets: " + manager.getAllPets().size());
+        System.out.println("Total pets: " + pets.size());
     }
 
     private void searchPet() {
         System.out.println("\n--- Search Pet ---");
+
         System.out.print("Enter microchip number: ");
         String microchip = scanner.nextLine().trim();
+
         Pet pet = manager.findPetByMicrochip(microchip);
+
         if (pet == null) {
             System.out.println("Pet not found.");
             return;
         }
+
         System.out.println("Pet found:");
         System.out.println("Microchip: " + pet.getMicrochipNumber());
         System.out.println("Name: " + pet.getName());
@@ -310,27 +453,54 @@ public class ConsoleMenu {
         System.out.println("Wellness expiry: " + pet.getWellnessPlanExpiryDate());
     }
 
+
     private void updatePet() {
         try {
             System.out.println("\n--- Update Pet ---");
-            System.out.print("Enter microchip number: ");
-            String microchip = scanner.nextLine().trim();
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String microchip = readInput("Enter microchip number: ");
+            if (microchip == null) {
+                System.out.println("Operation cancelled. No changes made.");
+                return;
+            }
+
             Pet pet = manager.findPetByMicrochip(microchip);
+
             if (pet == null) {
                 System.out.println("Pet not found.");
                 return;
             }
+
             System.out.println("Current name: " + pet.getName());
             System.out.println("Current species: " + pet.getSpecies());
             System.out.println("Current expiry: " + pet.getWellnessPlanExpiryDate());
-            System.out.print("Enter new name: ");
-            String name = scanner.nextLine().trim();
-            System.out.print("Enter new species: ");
-            String species = scanner.nextLine().trim();
-            System.out.print("Enter new expiry date (yyyy-MM-ddTHH:mm): ");
-            LocalDateTime expiryDate = LocalDateTime.parse(scanner.nextLine().trim());
+
+            String name = readInput("Enter new name: ");
+            if (name == null) {
+                System.out.println("Operation cancelled. No changes made.");
+                return;
+            }
+
+            String species = readInput("Enter new species: ");
+            if (species == null) {
+                System.out.println("Operation cancelled. No changes made.");
+                return;
+            }
+
+            String expiryInput = readInput("Enter new expiry date (yyyy-MM-ddTHH:mm): ");
+
+            if (expiryInput == null) {
+                System.out.println("Operation cancelled. No changes made.");
+                return;
+            }
+
+            LocalDateTime expiryDate = LocalDateTime.parse(expiryInput);
+
             manager.updatePet(microchip, name, species, expiryDate);
+
             System.out.println("Pet updated successfully.");
+
         } catch (DateTimeParseException e) {
             System.out.println("Error: Invalid date format. Use yyyy-MM-ddTHH:mm.");
         } catch (IllegalArgumentException e) {
@@ -338,25 +508,37 @@ public class ConsoleMenu {
         }
     }
 
+
     private void deletePet() {
         try {
             System.out.println("\n--- Delete Pet ---");
-            System.out.print("Enter microchip number: ");
-            String microchip = scanner.nextLine().trim();
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String microchip = readInput("Enter microchip number: ");
+
+            if (microchip == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
             Pet pet = manager.findPetByMicrochip(microchip);
+
             if (pet == null) {
                 System.out.println("Pet not found.");
                 return;
             }
+
             System.out.println("Pet: " + pet.getName());
-            System.out.print("Confirm deletion? (Y/N): ");
-            String confirmation = scanner.nextLine().trim();
-            if (confirmation.equalsIgnoreCase("Y")) {
-                manager.deletePet(microchip);
-                System.out.println("Pet deleted successfully.");
-            } else {
+            System.out.println("Owner ID: " + pet.getOwnerId());
+
+            if (!confirmDeletion()) {
                 System.out.println("Deletion cancelled.");
+                return;
             }
+
+            manager.deletePet(microchip);
+            System.out.println("Pet deleted successfully.");
+
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
@@ -368,6 +550,7 @@ public class ConsoleMenu {
 
     private void appointmentMenu() {
         boolean running = true;
+
         while (running) {
             System.out.println("\n================================");
             System.out.println("      APPOINTMENT MANAGEMENT");
@@ -382,7 +565,9 @@ public class ConsoleMenu {
             System.out.println("8. Back to Main Menu");
             System.out.println("================================");
             System.out.print("Enter your choice: ");
+
             String choice = scanner.nextLine().trim();
+
             switch (choice) {
                 case "1":
                     createAppointment();
@@ -414,30 +599,63 @@ public class ConsoleMenu {
         }
     }
 
+
     private void createAppointment() {
         try {
             System.out.println("\n--- Create Appointment ---");
-            System.out.print("Enter appointment ID: ");
-            String id = scanner.nextLine().trim();
-            System.out.print("Enter owner ID: ");
-            String ownerId = scanner.nextLine().trim();
-            System.out.print("Enter pet microchip number: ");
-            String microchip = scanner.nextLine().trim();
-            System.out.print("Enter appointment date (yyyy-MM-ddTHH:mm): ");
-            LocalDateTime appointmentDate = LocalDateTime.parse(scanner.nextLine().trim());
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String id = readInput("Enter appointment ID: ");
+            if (id == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            String ownerId = readInput("Enter owner ID: ");
+            if (ownerId == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            String microchip = readInput("Enter pet microchip number: ");
+            if (microchip == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            String appointmentDateInput = readInput("Enter appointment date (yyyy-MM-ddTHH:mm): ");
+            if (appointmentDateInput == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            LocalDateTime appointmentDate = LocalDateTime.parse(appointmentDateInput);
+
             System.out.println("Priority options: Routine, Urgent, Emergency");
-            System.out.print("Enter priority: ");
-            String priority = scanner.nextLine().trim();
-            System.out.print("Enter base fee: ");
-            double baseFee = Double.parseDouble(scanner.nextLine().trim());
+
+            String priority = readInput("Enter priority: ");
+            if (priority == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            String feeInput = readInput("Enter base fee: ");
+            if (feeInput == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            double baseFee = Double.parseDouble(feeInput);
+
             LocalDateTime bookingDate = LocalDateTime.now();
-            Appointment appointment = new Appointment(
-                    id, bookingDate, ownerId, microchip,
-                    appointmentDate, priority, baseFee
-            );
+
+            Appointment appointment = new Appointment(id, bookingDate, ownerId, microchip, appointmentDate, priority, baseFee);
+
             manager.addAppointment(appointment);
+
             System.out.println("Appointment created successfully.");
             displayAppointmentDetails(appointment);
+
         } catch (DateTimeParseException e) {
             System.out.println("Error: Invalid date format. Use yyyy-MM-ddTHH:mm.");
         } catch (NumberFormatException e) {
@@ -449,25 +667,34 @@ public class ConsoleMenu {
 
     private void viewAllAppointments() {
         System.out.println("\n--- Appointment Records ---");
-        if (manager.getAllAppointments().isEmpty()) {
+
+        ArrayList<Appointment> appointments = manager.getAllAppointments();
+
+        if (appointments.isEmpty()) {
             System.out.println("No appointments found.");
             return;
         }
-        for (Appointment appointment : manager.getAllAppointments()) {
+
+        for (Appointment appointment : appointments) {
             displayAppointmentDetails(appointment);
         }
-        System.out.println("Total appointments: " + manager.getAllAppointments().size());
+
+        System.out.println("Total appointments: " + appointments.size());
     }
 
     private void searchAppointment() {
         System.out.println("\n--- Search Appointment ---");
+
         System.out.print("Enter appointment ID: ");
         String id = scanner.nextLine().trim();
+
         Appointment appointment = manager.findAppointmentById(id);
+
         if (appointment == null) {
             System.out.println("Appointment not found.");
             return;
         }
+
         displayAppointmentDetails(appointment);
     }
 
@@ -485,44 +712,76 @@ public class ConsoleMenu {
         System.out.println("Documents: " + appointment.getDocuments());
     }
 
+
     private void addAppointmentDocument() {
         try {
             System.out.println("\n--- Add PDF Document ---");
-            System.out.print("Enter appointment ID: ");
-            String id = scanner.nextLine().trim();
-            if (manager.findAppointmentById(id) == null) {
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String id = readInput("Enter appointment ID: ");
+            if (id == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            Appointment appointment = manager.findAppointmentById(id);
+
+            if (appointment == null) {
                 System.out.println("Appointment not found.");
                 return;
             }
-            System.out.print("Enter document name (e.g. BloodTest.pdf): ");
-            String documentName = scanner.nextLine().trim();
-            String filename = id + "_"
-                    + manager.findAppointmentById(id).getMicrochipNumber()
-                    + "_" + documentName;
+
+            String documentName = readInput("Enter document name (e.g. BloodTest.pdf): ");
+
+            if (documentName == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
+            String filename = id + "_" + appointment.getMicrochipNumber() + "_" + documentName;
+
             manager.addAppointmentDocument(id, filename);
+
             System.out.println("Document added successfully.");
             System.out.println("Saved filename: " + filename);
+
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }
 
+
     private void updateAppointmentStatus() {
         try {
             System.out.println("\n--- Update Appointment Status ---");
-            System.out.print("Enter appointment ID: ");
-            String id = scanner.nextLine().trim();
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String id = readInput("Enter appointment ID: ");
+            if (id == null) {
+                System.out.println("Operation cancelled. No changes made.");
+                return;
+            }
+
             Appointment appointment = manager.findAppointmentById(id);
+
             if (appointment == null) {
                 System.out.println("Appointment not found.");
                 return;
             }
+
             System.out.println("Current status: " + appointment.getStatus());
             System.out.println("1. InTreatment");
             System.out.println("2. Discharged");
-            System.out.print("Select new status: ");
-            String choice = scanner.nextLine().trim();
+
+            String choice = readInput("Select new status: ");
+
+            if (choice == null) {
+                System.out.println("Operation cancelled. No changes made.");
+                return;
+            }
+
             String newStatus;
+
             if (choice.equals("1")) {
                 newStatus = "InTreatment";
             } else if (choice.equals("2")) {
@@ -531,31 +790,50 @@ public class ConsoleMenu {
                 System.out.println("Invalid status choice.");
                 return;
             }
+
             manager.updateAppointmentStatus(id, newStatus);
+
             System.out.println("Appointment status updated successfully.");
             System.out.println("New status: " + appointment.getStatus());
+
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }
 
+
     private void upgradeAppointmentPriority() {
         try {
             System.out.println("\n--- Upgrade Appointment Priority ---");
-            System.out.print("Enter appointment ID: ");
-            String id = scanner.nextLine().trim();
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String id = readInput("Enter appointment ID: ");
+            if (id == null) {
+                System.out.println("Operation cancelled. No changes made.");
+                return;
+            }
+
             Appointment appointment = manager.findAppointmentById(id);
+
             if (appointment == null) {
                 System.out.println("Appointment not found.");
                 return;
             }
+
             System.out.println("Current priority: " + appointment.getPriority());
             System.out.println("Current fee: " + appointment.getFee());
             System.out.println("1. Urgent");
             System.out.println("2. Emergency");
-            System.out.print("Select new priority: ");
-            String choice = scanner.nextLine().trim();
+
+            String choice = readInput("Select new priority: ");
+
+            if (choice == null) {
+                System.out.println("Operation cancelled. No changes made.");
+                return;
+            }
+
             String newPriority;
+
             if (choice.equals("1")) {
                 newPriority = "Urgent";
             } else if (choice.equals("2")) {
@@ -564,34 +842,52 @@ public class ConsoleMenu {
                 System.out.println("Invalid priority choice.");
                 return;
             }
+
             manager.upgradeAppointmentPriority(id, newPriority);
+
             System.out.println("Priority upgraded successfully.");
             System.out.println("New priority: " + appointment.getPriority());
             System.out.println("Updated fee: " + appointment.getFee());
+
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }
 
+
     private void deleteAppointment() {
         try {
             System.out.println("\n--- Delete Appointment ---");
-            System.out.print("Enter appointment ID: ");
-            String id = scanner.nextLine().trim();
+            System.out.println("Type CANCEL at any prompt to cancel.");
+
+            String id = readInput("Enter appointment ID: ");
+
+            if (id == null) {
+                System.out.println("Operation cancelled.");
+                return;
+            }
+
             Appointment appointment = manager.findAppointmentById(id);
+
             if (appointment == null) {
                 System.out.println("Appointment not found.");
                 return;
             }
-            System.out.println("Appointment status: " + appointment.getStatus());
-            System.out.print("Confirm deletion? (Y/N): ");
-            String confirmation = scanner.nextLine().trim();
-            if (confirmation.equalsIgnoreCase("Y")) {
-                manager.deleteAppointment(id);
-                System.out.println("Appointment deleted successfully.");
-            } else {
+
+            System.out.println("Appointment ID: " + appointment.getId());
+            System.out.println("Owner ID: " + appointment.getOwnerId());
+            System.out.println("Microchip: " + appointment.getMicrochipNumber());
+            System.out.println("Priority: " + appointment.getPriority());
+            System.out.println("Status: " + appointment.getStatus());
+
+            if (!confirmDeletion()) {
                 System.out.println("Deletion cancelled.");
+                return;
             }
+
+            manager.deleteAppointment(id);
+            System.out.println("Appointment deleted successfully.");
+
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         }
@@ -643,8 +939,7 @@ public class ConsoleMenu {
     private void displayWellnessPlanAlerts() {
         System.out.println("\n--- WELLNESS PLAN ALERTS ---");
 
-        ArrayList<Pet> upcomingAlerts =
-                manager.getUpcomingWellnessPlanAlerts();
+        ArrayList<Pet> upcomingAlerts = manager.getUpcomingWellnessPlanAlerts();
 
         System.out.println("\nEXPIRING WITHIN 30 DAYS");
 
@@ -657,15 +952,13 @@ public class ConsoleMenu {
                 System.out.println("Microchip: " + pet.getMicrochipNumber());
                 System.out.println("Owner ID: " + pet.getOwnerId());
                 System.out.println("Expiry date: " + pet.getWellnessPlanExpiryDate());
-                System.out.println("Alert: "
-                        + manager.getWellnessAlertStatus(pet));
+                System.out.println("Alert: " + manager.getWellnessAlertStatus(pet));
             }
         }
 
         System.out.println("\nEXPIRED WELLNESS PLANS");
 
-        ArrayList<Pet> expiredPets =
-                manager.getExpiredWellnessPlans();
+        ArrayList<Pet> expiredPets = manager.getExpiredWellnessPlans();
 
         if (expiredPets.isEmpty()) {
             System.out.println("No expired wellness plans.");
@@ -676,10 +969,10 @@ public class ConsoleMenu {
                 System.out.println("Microchip: " + pet.getMicrochipNumber());
                 System.out.println("Owner ID: " + pet.getOwnerId());
                 System.out.println("Expiry date: " + pet.getWellnessPlanExpiryDate());
-                System.out.println("Alert: "
-                        + manager.getWellnessAlertStatus(pet));
+                System.out.println("Alert: " + manager.getWellnessAlertStatus(pet));
             }
         }
+
         System.out.println("--------------------------------");
     }
 }

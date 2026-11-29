@@ -1,10 +1,13 @@
 package petcare.manager;
+
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.model.Appointment;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+
 /**
  * Manages owners, pets and appointments registered with the clinic.
  *
@@ -176,6 +179,20 @@ public class ClinicManager {
         return null;
     }
 
+    // Find an appointment or report that it does not exist
+    private Appointment requireAppointment(String appointmentId) {
+
+        Appointment appointment = findAppointmentById(appointmentId);
+
+        if (appointment == null) {
+            throw new IllegalArgumentException(
+                    "Appointment not found."
+            );
+        }
+
+        return appointment;
+    }
+
     // Return all appointments
     public ArrayList<Appointment> getAllAppointments() {
         return new ArrayList<>(appointments);
@@ -237,43 +254,46 @@ public class ClinicManager {
     }
 
     // Update appointment status
-    public void updateAppointmentStatus(String appointmentId, String newStatus) {
-        Appointment appointment = findAppointmentById(appointmentId);
-        if (appointment == null) {
-            throw new IllegalArgumentException("Appointment not found.");
-        }
+    public void updateAppointmentStatus(
+            String appointmentId,
+            String newStatus) {
+
+        Appointment appointment = requireAppointment(appointmentId);
+
         if (newStatus == null) {
-            throw new IllegalArgumentException("Invalid appointment status update.");
+            throw new IllegalArgumentException(
+                    "Invalid appointment status update."
+            );
         }
+
         appointment.updateStatus(newStatus);
     }
 
     // Upgrade appointment priority
-    public void upgradeAppointmentPriority(String appointmentId, String newPriority) {
-        Appointment appointment = findAppointmentById(appointmentId);
-        if (appointment == null) {
-            throw new IllegalArgumentException("Appointment not found.");
-        }
+    public void upgradeAppointmentPriority(
+            String appointmentId,
+            String newPriority) {
+
+        Appointment appointment = requireAppointment(appointmentId);
+
         appointment.upgradePriority(newPriority);
     }
 
     // Add a PDF document to an appointment
-    public void addAppointmentDocument(String appointmentId, String documentName) {
-        Appointment appointment = findAppointmentById(appointmentId);
-        if (appointment == null) {
-            throw new IllegalArgumentException("Appointment not found.");
-        }
+    public void addAppointmentDocument(
+            String appointmentId,
+            String documentName) {
+        Appointment appointment = requireAppointment(appointmentId);
         appointment.addDocument(documentName);
     }
 
     // Delete an appointment, except discharged records
     public void deleteAppointment(String appointmentId) {
-        Appointment appointment = findAppointmentById(appointmentId);
-        if (appointment == null) {
-            throw new IllegalArgumentException("Appointment not found.");
-        }
+        Appointment appointment = requireAppointment(appointmentId);
         if (appointment.getStatus().equals("Discharged")) {
-            throw new IllegalArgumentException("Discharged appointments must be kept in the system.");
+            throw new IllegalArgumentException(
+                    "Discharged appointments must be kept in the system."
+            );
         }
         appointments.remove(appointment);
     }

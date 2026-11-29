@@ -1,5 +1,7 @@
 package petcare.model;
+
 import java.time.LocalDateTime;
+
 /**
  * Represents a pet registered with the clinic.
  *
@@ -11,15 +13,12 @@ public class Pet {
     private String name;
     private String species;
 
-    // Links the pet to its owner
+    // Owner relationship
     private final String ownerId;
 
-    // Stores the wellness plan expiry date
+    // Wellness plan information
     private LocalDateTime wellnessPlanExpiryDate;
 
-    /**
-     * Creates a new pet with the given information.
-     */
     public Pet(
             String microchipNumber,
             String name,
@@ -27,29 +26,34 @@ public class Pet {
             String ownerId,
             LocalDateTime wellnessPlanExpiryDate
     ) {
+
         // Validate microchip number
-        if (microchipNumber == null || !microchipNumber.matches("[0-9]{10}")) {
+        if (microchipNumber == null ||
+                !microchipNumber.matches("[0-9]{10}")) {
+
             throw new IllegalArgumentException(
                     "Microchip number must contain exactly 10 digits."
             );
         }
 
         // Validate owner ID
-        if (ownerId == null || !ownerId.matches("o-[0-9]{7}")) {
-            throw new IllegalArgumentException("Invalid owner ID.");
+        if (ownerId == null ||
+                !ownerId.matches("o-[0-9]{7}")) {
+
+            throw new IllegalArgumentException(
+                    "Invalid owner ID."
+            );
         }
 
-        // Initialize final attributes
         this.microchipNumber = microchipNumber;
         this.ownerId = ownerId;
 
-        // Validate and initialize other attributes
         setName(name);
         setSpecies(species);
         setWellnessPlanExpiryDate(wellnessPlanExpiryDate);
     }
 
-    // getters
+    // Getters
     public String getMicrochipNumber() {
         return microchipNumber;
     }
@@ -70,27 +74,49 @@ public class Pet {
         return wellnessPlanExpiryDate;
     }
 
-    // setters
+    // Setters with validation
     public void setName(String name) {
+
         if (name == null || name.trim().isEmpty()) {
-            throw new IllegalArgumentException("Pet name cannot be empty.");
+            throw new IllegalArgumentException(
+                    "Pet name cannot be empty."
+            );
         }
+
+        if (name.trim().length() > 30) {
+            throw new IllegalArgumentException(
+                    "Pet name cannot exceed 30 characters."
+            );
+        }
+
         this.name = name.trim();
     }
 
     public void setSpecies(String species) {
+
         if (species == null || species.trim().isEmpty()) {
-            throw new IllegalArgumentException("Species cannot be empty.");
+            throw new IllegalArgumentException(
+                    "Species cannot be empty."
+            );
         }
+
+        if (species.trim().length() > 20) {
+            throw new IllegalArgumentException(
+                    "Species cannot exceed 20 characters."
+            );
+        }
+
         this.species = species.trim();
     }
 
     public void setWellnessPlanExpiryDate(LocalDateTime expiryDate) {
+
         if (expiryDate == null) {
             throw new IllegalArgumentException(
                     "Wellness plan expiry date cannot be null."
             );
         }
+
         this.wellnessPlanExpiryDate = expiryDate;
     }
 }
