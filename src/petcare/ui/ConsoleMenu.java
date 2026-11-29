@@ -839,9 +839,9 @@ public class ConsoleMenu {
             String newStatus;
 
             if (choice.equals("1")) {
-                newStatus = "InTreatment";
+                newStatus = Appointment.IN_TREATMENT;
             } else if (choice.equals("2")) {
-                newStatus = "Discharged";
+                newStatus = Appointment.DISCHARGED;
             } else {
                 System.out.println("Invalid status choice.");
                 return;
@@ -891,9 +891,9 @@ public class ConsoleMenu {
             String newPriority;
 
             if (choice.equals("1")) {
-                newPriority = "Urgent";
+                newPriority = Appointment.URGENT;
             } else if (choice.equals("2")) {
-                newPriority = "Emergency";
+                newPriority = Appointment.EMERGENCY;
             } else {
                 System.out.println("Invalid priority choice.");
                 return;
