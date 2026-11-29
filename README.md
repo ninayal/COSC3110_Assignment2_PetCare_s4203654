@@ -1,64 +1,61 @@
 # COSC3110_Assignment2_PetCare_s4203654
-
 # PetCare Management System
 
 ## 1. Project Overview
 
-PetCare Management System is a Java console-based application designed to help a veterinary clinic manage owner records, pet information, and appointments.
+PetCare Management System is a Java console application designed to manage veterinary clinic records, including pet owners, registered pets, and appointments.
 
-The system provides CRUD operations, input validation, appointment priority management, wellness plan alerts, triage queue management, and file-based data persistence.
+The system provides record management, appointment processing, a triage queue, wellness plan alerts, and file-based data persistence.
 
 ## 2. Technologies
 
 - Programming Language: Java
-- JDK Version: Java 17
+- Java Development Kit: JDK 17
 - IDE: IntelliJ IDEA
 - Data Storage: Text files (.txt)
-- Java Libraries: Java Standard Library
+- Java API: Java Standard Library
 
-No external libraries are required.
-
-## 3. Main Features
+## 3. System Features
 
 ### 3.1 Owner Management
-- Add new owners.
-- View all registered owners.
+- Add new owner records.
+- View registered owners.
 - Search owners by ID.
 - Update owner information.
-- Delete owners without registered pets.
+- Delete owners when they have no registered pets.
 - Validate owner IDs, names, and phone numbers.
 
 ### 3.2 Pet Management
 - Register new pets.
-- View all registered pets.
+- View registered pets.
 - Search pets by microchip number.
 - Update pet information.
-- Delete pets without active appointments.
-- Link pets to existing owners.
+- Delete pets when they have no active appointments.
+- Associate pets with existing owners.
 - Validate microchip numbers and wellness plan expiry dates.
 
 ### 3.3 Appointment Management
 - Create appointments for registered pets.
 - View and search appointments.
+- Assign appointment priority and base fees.
+- Automatically calculate fees based on priority.
 - Add PDF document filenames to appointments.
 - Update appointment status.
 - Upgrade appointment priority.
-- Calculate appointment fees based on priority.
-- Delete active appointments while retaining discharged records.
+- Delete eligible active appointments.
 
 ### 3.4 Clinic Dashboard
-- Display active appointments in a triage queue.
-- Prioritise Emergency, Urgent, and Routine appointments.
+- Display the triage queue.
+- Prioritise appointments in the order: Emergency, Urgent, and Routine.
 - Sort appointments by appointment date within each priority.
-- Identify wellness plans expiring within 30 days.
-- Display expired wellness plans.
+- Identify wellness plans expiring within the next 30 days.
+- Display expired wellness plans separately.
 
 ### 3.5 Data Persistence
-- Load owner, pet, and appointment records when the application starts.
+- Load owner, pet, and appointment records from local text files at startup.
 - Save updated records when the application exits.
-- Validate records while reading data files.
 - Prevent duplicate records.
-- Restore appointment status, priority, fees, and associated document filenames.
+- Preserve discharged appointments and their associated priority, base fees, and final fees.
 
 ## 4. Project Structure
 
@@ -68,22 +65,17 @@ PetCare/
 ├── src/
 │   └── petcare/
 │       ├── app/
-│       │   ├── Main.java
-│       │   └── Test classes
-│       │
+│       │   └── Main.java
+│       ├── manager/
+│       │   └── ClinicManager.java
 │       ├── model/
 │       │   ├── Owner.java
 │       │   ├── Pet.java
 │       │   └── Appointment.java
-│       │
-│       ├── manager/
-│       │   └── ClinicManager.java
-│       │
 │       ├── persistence/
 │       │   ├── OwnerFileHandler.java
 │       │   ├── PetFileHandler.java
 │       │   └── AppointmentFileHandler.java
-│       │
 │       └── ui/
 │           └── ConsoleMenu.java
 │
@@ -98,93 +90,34 @@ PetCare/
 ## 5. Setup and Execution
 
 ### Prerequisites
-- Java Development Kit (JDK) 17 or later.
+- Java Development Kit (JDK) 17.
 - IntelliJ IDEA or another Java IDE.
 
-### Steps to Run
+### Running the Application
 
-1. Clone or download the project repository.
-2. Open the project in IntelliJ IDEA.
-3. Configure the Project SDK to JDK 17.
-4. Ensure the `src` directory is configured as the source root.
-5. Ensure the `data` directory is located in the project root, alongside `src`.
-6. Open `src/petcare/app/Main.java`.
-7. Run the `Main.main()` method.
+1. Open the project in IntelliJ IDEA.
+2. Configure the Project SDK to JDK 17.
+3. Ensure that `src` is configured as the source root.
+4. Ensure that the `data` directory is located in the project root, outside `src`.
+5. Open `src/petcare/app/Main.java`.
+6. Run the `Main.main()` method.
 
-The application will load the existing records and display the main menu.
+The application loads the existing records and displays the main console menu.
 
-**Important:** The application uses relative paths to access the data files. Set the working directory to the project root when configuring the run configuration in IntelliJ IDEA.
+**Important:** The application's relative data file paths require the working directory to be set to the project root.
 
-## 6. Data File Format
+## 6. Data Files
 
-The application uses three text files to store records.
+The application uses three text files to store records:
 
-### owners.txt
+- `owners.txt` – Stores owner information.
+- `pets.txt` – Stores pet information and wellness plan expiry dates.
+- `appointments.txt` – Stores appointment information, including booking details, priority, fees, documents, and status.
 
-Format:
+Each data file contains at least 15 sample records as required by the assignment.
 
-```text
-ownerId|fullName|phoneNumber
-```
+Dates are represented using Java `LocalDateTime` and stored in ISO-8601 string format.
 
-### pets.txt
+## 7. Application Exit
 
-Format:
-
-```text
-microchipNumber|name|species|ownerId|wellnessPlanExpiryDate
-```
-
-### appointments.txt
-
-Format:
-
-```text
-appointmentId|bookingDate|ownerId|microchipNumber|appointmentDate|priority|documents|baseFee|finalFee|status
-```
-
-Date and time values use the ISO LocalDateTime format:
-
-```text
-yyyy-MM-ddTHH:mm
-```
-
-## 7. Testing
-
-The project includes standalone Java test classes to verify individual components and their integration.
-
-| Test Class | Purpose |
-|---|---|
-| OwnerTest | Basic owner creation |
-| PetTest | Pet creation and validation |
-| AppointmentTest | Appointment validation and business rules |
-| ClinicManagerTest | CRUD operations and management logic |
-| OwnerFileHandlerTest | Owner file loading and saving |
-| PetFileHandlerTest | Pet file loading and saving |
-| AppointmentFileHandlerTest | Appointment file loading and saving |
-| FilePersistenceIntegrationTest | Integration between file handlers and ClinicManager |
-| DischargedAppointmentPersistenceTest | Historical appointment restoration |
-
-### Running Tests
-
-1. Open the required test class in IntelliJ IDEA.
-2. Right-click the class.
-3. Select Run.
-4. Review the console output for test results.
-
-**Note:** Persistence tests may read or modify files in the `data` directory. Back up the data files before running tests that write to them.
-
-## 8. Data Initialization
-
-The project includes sample records to support testing and demonstration.
-
-The initial dataset contains at least:
-- 15 owners.
-- 15 pets.
-- 15 appointments.
-
-The application loads these records automatically when it starts.
-
-## 9. Application Exit
-
-Select option **5 – Save and Exit** from the main menu to save all current owner, pet, and appointment records before closing the application.
+Select **5. Save and Exit** from the main menu to save all current owner, pet, and appointment records to their respective text files before terminating the application.
