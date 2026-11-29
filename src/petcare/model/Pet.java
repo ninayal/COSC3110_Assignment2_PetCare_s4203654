@@ -1,55 +1,47 @@
 package petcare.model;
+
 import java.time.LocalDateTime;
+
 /**
  * Represents a pet registered with the clinic.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
 public class Pet {
-    // Pet information
-    private final String microchipNumber;
-    private String name;
-    private String species;
 
-    // Links the pet to its owner
+    private final String microchipNumber;
     private final String ownerId;
 
-    // Stores the wellness plan expiry date
+    private String name;
+    private String species;
     private LocalDateTime wellnessPlanExpiryDate;
 
     /**
-     * Creates a new pet with the given information.
+     * Creates a pet after validating the supplied information.
+     *
+     * @param microchipNumber        unique 10-digit microchip number
+     * @param name                   pet name
+     * @param species                pet species
+     * @param ownerId                registered owner identifier
+     * @param wellnessPlanExpiryDate wellness plan expiry date
      */
-    public Pet(
-            String microchipNumber,
-            String name,
-            String species,
-            String ownerId,
-            LocalDateTime wellnessPlanExpiryDate
-    ) {
-        // Validate microchip number
-        if (microchipNumber == null || !microchipNumber.matches("[0-9]{10}")) {
-            throw new IllegalArgumentException(
-                    "Microchip number must contain exactly 10 digits."
-            );
-        }
+    public Pet(String microchipNumber, String name, String species, String ownerId, LocalDateTime wellnessPlanExpiryDate) {
 
-        // Validate owner ID
-        if (ownerId == null || !ownerId.matches("o-[0-9]{7}")) {
-            throw new IllegalArgumentException("Invalid owner ID.");
-        }
+        validateMicrochipNumber(microchipNumber);
+        validateOwnerId(ownerId);
 
-        // Initialize final attributes
         this.microchipNumber = microchipNumber;
         this.ownerId = ownerId;
 
-        // Validate and initialize other attributes
         setName(name);
         setSpecies(species);
         setWellnessPlanExpiryDate(wellnessPlanExpiryDate);
     }
 
-    // getters
+    // ==============================
+    // GETTERS
+    // ==============================
+
     public String getMicrochipNumber() {
         return microchipNumber;
     }
@@ -70,27 +62,116 @@ public class Pet {
         return wellnessPlanExpiryDate;
     }
 
-    // setters
+    // ==============================
+    // SETTERS
+    // ==============================
+
+    /**
+     * Updates the pet's name.
+     *
+     * @param name new pet name
+     */
     public void setName(String name) {
-        if (name == null || name.trim().isEmpty()) {
-            throw new IllegalArgumentException("Pet name cannot be empty.");
-        }
+
+        validateName(name);
+
         this.name = name.trim();
     }
 
+    /**
+     * Updates the pet's species.
+     *
+     * @param species new pet species
+     */
     public void setSpecies(String species) {
-        if (species == null || species.trim().isEmpty()) {
-            throw new IllegalArgumentException("Species cannot be empty.");
-        }
+
+        validateSpecies(species);
+
         this.species = species.trim();
     }
 
+    /**
+     * Updates the wellness plan expiry date.
+     *
+     * @param expiryDate new expiry date
+     */
     public void setWellnessPlanExpiryDate(LocalDateTime expiryDate) {
-        if (expiryDate == null) {
-            throw new IllegalArgumentException(
-                    "Wellness plan expiry date cannot be null."
-            );
-        }
+
+        validateExpiryDate(expiryDate);
+
         this.wellnessPlanExpiryDate = expiryDate;
+    }
+
+    // ==============================
+    // VALIDATION
+    // ==============================
+
+    /**
+     * Validates the microchip number.
+     * <p>
+     * Required format: exactly 10 digits.
+     *
+     * @param microchipNumber microchip number
+     */
+    private void validateMicrochipNumber(String microchipNumber) {
+
+        if (microchipNumber == null || !microchipNumber.matches("[0-9]{10}")) {
+
+            throw new IllegalArgumentException("Microchip number must contain exactly 10 digits.");
+        }
+    }
+
+    /**
+     * Validates the owner ID.
+     * <p>
+     * Required format: o- followed by seven digits.
+     *
+     * @param ownerId owner identifier
+     */
+    private void validateOwnerId(String ownerId) {
+
+        if (ownerId == null || !ownerId.matches("o-[0-9]{7}")) {
+
+            throw new IllegalArgumentException("Invalid owner ID.");
+        }
+    }
+
+    /**
+     * Validates the pet name.
+     *
+     * @param name pet name
+     */
+    private void validateName(String name) {
+
+        if (name == null || name.trim().isEmpty()) {
+
+            throw new IllegalArgumentException("Pet name cannot be empty.");
+        }
+    }
+
+    /**
+     * Validates the pet species.
+     *
+     * @param species pet species
+     */
+    private void validateSpecies(String species) {
+
+        if (species == null || species.trim().isEmpty()) {
+
+            throw new IllegalArgumentException("Species cannot be empty.");
+        }
+    }
+
+    /**
+     * Validates the wellness plan expiry date.
+     *
+     * @param expiryDate wellness plan expiry date
+     */
+    private void validateExpiryDate(LocalDateTime expiryDate) {
+
+        if (expiryDate == null) {
+
+            throw new IllegalArgumentException("Wellness plan expiry date cannot be null.");
+        }
     }
 }

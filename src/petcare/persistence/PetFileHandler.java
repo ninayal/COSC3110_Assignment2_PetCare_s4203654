@@ -1,6 +1,8 @@
 package petcare.persistence;
+
 import petcare.model.Owner;
 import petcare.model.Pet;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -8,22 +10,45 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+
 /**
  * Handles reading and writing pet records.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
 public class PetFileHandler {
+
     private static final Path FILE_PATH = Path.of("data", "pets.txt");
 
-    // Load pets from the file
+    /**
+     * Loads pet records from the local text file.
+     *
+     * @param owners existing owners
+     * @return successfully loaded pets
+     * @throws IOException if the file cannot be read or created
+     */
     public ArrayList<Pet> loadPets(List<Owner> owners) throws IOException {
+
         if (owners == null) {
             throw new IllegalArgumentException("Owner list cannot be null.");
         }
 
+        Set<String> validOwnerIds = new HashSet<>();
+
+        for (Owner owner : owners) {
+
+            if (owner == null) {
+                throw new IllegalArgumentException("Owner list cannot contain null records.");
+            }
+
+            validOwnerIds.add(owner.getId());
+        }
+
         ArrayList<Pet> pets = new ArrayList<>();
+        Set<String> registeredMicrochips = new HashSet<>();
 
         if (!Files.exists(FILE_PATH)) {
             Files.createDirectories(FILE_PATH.getParent());
@@ -32,67 +57,29 @@ public class PetFileHandler {
         }
 
         List<String> lines = Files.readAllLines(FILE_PATH, StandardCharsets.UTF_8);
+
         int lineNumber = 0;
 
         for (String line : lines) {
+
             lineNumber++;
 
             if (line.isBlank()) {
                 continue;
             }
 
-            String[] data = line.split("\\|", -1);
-
-            if (data.length != 5) {
-                System.out.println("Invalid pet data at line " + lineNumber);
-                continue;
-            }
-
             try {
-                String microchipNumber = data[0].trim();
-                String ownerId = data[3].trim();
+                Pet pet = parsePet(line, validOwnerIds);
 
-                // Check whether the owner exists
-                boolean ownerExists = false;
+                if (!registeredMicrochips.add(pet.getMicrochipNumber())) {
 
-                for (Owner owner : owners) {
-                    if (owner.getId().equals(ownerId)) {
-                        ownerExists = true;
-                        break;
-                    }
+                    throw new IllegalArgumentException("Duplicate microchip number.");
                 }
-
-                if (!ownerExists) {
-                    System.out.println("Owner not found at line " + lineNumber);
-                    continue;
-                }
-
-                // Check duplicate microchip numbers
-                boolean duplicate = false;
-
-                for (Pet existing : pets) {
-                    if (existing.getMicrochipNumber().equals(microchipNumber)) {
-                        duplicate = true;
-                        break;
-                    }
-                }
-
-                if (duplicate) {
-                    System.out.println("Duplicate microchip at line " + lineNumber);
-                    continue;
-                }
-
-                Pet pet = new Pet(
-                        microchipNumber,
-                        data[1].trim(),
-                        data[2].trim(),
-                        ownerId,
-                        LocalDateTime.parse(data[4].trim())
-                );
 
                 pets.add(pet);
 
             } catch (RuntimeException e) {
+
                 System.out.println("Invalid pet at line " + lineNumber + ": " + e.getMessage());
             }
         }
@@ -100,37 +87,69 @@ public class PetFileHandler {
         return pets;
     }
 
-    // Save pets to the file
+    /**
+     * Parses and validates one pet record.
+     *
+     * @param line          raw pet record
+     * @param validOwnerIds existing owner identifiers
+     * @return validated pet
+     */
+    private Pet parsePet(String line, Set<String> validOwnerIds) {
+
+        String[] data = line.split("\\|", -1);
+
+        if (data.length != 5) {
+            throw new IllegalArgumentException("Invalid pet data format.");
+        }
+
+        String microchipNumber = data[0].trim();
+        String name = data[1].trim();
+        String species = data[2].trim();
+        String ownerId = data[3].trim();
+
+        if (!validOwnerIds.contains(ownerId)) {
+            throw new IllegalArgumentException("Owner does not exist.");
+        }
+
+        LocalDateTime expiryDate = LocalDateTime.parse(data[4].trim());
+
+        return new Pet(microchipNumber, name, species, ownerId, expiryDate);
+    }
+
+    /**
+     * Saves all pet records to the local text file.
+     *
+     * @param pets pets to save
+     * @throws IOException if the file cannot be written
+     */
     public void savePets(List<Pet> pets) throws IOException {
+
         if (pets == null) {
             throw new IllegalArgumentException("Pet list cannot be null.");
         }
 
         ArrayList<String> lines = new ArrayList<>();
+        Set<String> registeredMicrochips = new HashSet<>();
 
         for (Pet pet : pets) {
+
             if (pet == null) {
                 throw new IllegalArgumentException("Pet cannot be null.");
             }
 
-            String line = pet.getMicrochipNumber() + "|"
-                    + pet.getName() + "|"
-                    + pet.getSpecies() + "|"
-                    + pet.getOwnerId() + "|"
-                    + pet.getWellnessPlanExpiryDate();
+            String microchipNumber = pet.getMicrochipNumber();
+
+            if (!registeredMicrochips.add(microchipNumber)) {
+                throw new IllegalArgumentException("Duplicate microchip number: " + microchipNumber);
+            }
+
+            String line = microchipNumber + "|" + pet.getName() + "|" + pet.getSpecies() + "|" + pet.getOwnerId() + "|" + pet.getWellnessPlanExpiryDate();
 
             lines.add(line);
         }
 
         Files.createDirectories(FILE_PATH.getParent());
 
-        Files.write(
-                FILE_PATH,
-                lines,
-                StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING,
-                StandardOpenOption.WRITE
-        );
+        Files.write(FILE_PATH, lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
     }
 }
