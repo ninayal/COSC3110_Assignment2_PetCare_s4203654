@@ -73,7 +73,7 @@ public class Pet {
      */
     public void setName(String name) {
 
-        validateName(name);
+        validateTextField(name, "Pet name");
 
         this.name = name.trim();
     }
@@ -85,7 +85,7 @@ public class Pet {
      */
     public void setSpecies(String species) {
 
-        validateSpecies(species);
+        validateTextField(species, "Species");
 
         this.species = species.trim();
     }
@@ -103,7 +103,7 @@ public class Pet {
     }
 
     // ==============================
-    // VALIDATION
+    // PRIVATE VALIDATION
     // ==============================
 
     /**
@@ -113,7 +113,7 @@ public class Pet {
      *
      * @param microchipNumber microchip number
      */
-    private void validateMicrochipNumber(String microchipNumber) {
+    private static void validateMicrochipNumber(String microchipNumber) {
 
         if (microchipNumber == null || !microchipNumber.matches("[0-9]{10}")) {
 
@@ -128,7 +128,7 @@ public class Pet {
      *
      * @param ownerId owner identifier
      */
-    private void validateOwnerId(String ownerId) {
+    private static void validateOwnerId(String ownerId) {
 
         if (ownerId == null || !ownerId.matches("o-[0-9]{7}")) {
 
@@ -137,37 +137,36 @@ public class Pet {
     }
 
     /**
-     * Validates the pet name.
+     * Validates text fields before storing them.
+     * <p>
+     * Prevents empty values and characters that could
+     * corrupt the pipe-delimited persistence format.
      *
-     * @param name pet name
+     * @param value     text to validate
+     * @param fieldName name of the field
      */
-    private void validateName(String name) {
+    private static void validateTextField(String value, String fieldName) {
 
-        if (name == null || name.trim().isEmpty()) {
+        if (value == null || value.isBlank()) {
 
-            throw new IllegalArgumentException("Pet name cannot be empty.");
+            throw new IllegalArgumentException(fieldName + " cannot be empty.");
         }
-    }
 
-    /**
-     * Validates the pet species.
-     *
-     * @param species pet species
-     */
-    private void validateSpecies(String species) {
+        if (value.contains("|") || value.contains("\n") || value.contains("\r")) {
 
-        if (species == null || species.trim().isEmpty()) {
-
-            throw new IllegalArgumentException("Species cannot be empty.");
+            throw new IllegalArgumentException(fieldName + " contains invalid characters.");
         }
     }
 
     /**
      * Validates the wellness plan expiry date.
+     * <p>
+     * Past dates are permitted because expired wellness
+     * plans must remain available for clinic alerts.
      *
      * @param expiryDate wellness plan expiry date
      */
-    private void validateExpiryDate(LocalDateTime expiryDate) {
+    private static void validateExpiryDate(LocalDateTime expiryDate) {
 
         if (expiryDate == null) {
 

@@ -42,12 +42,11 @@ public class Main {
 
             // Start the console interface.
             Scanner scanner = new Scanner(System.in);
-
             ConsoleMenu menu = new ConsoleMenu(manager, scanner);
 
             menu.start();
 
-            // Save all records when the user exits.
+            // Save records after normal menu termination.
             saveData(manager, ownerHandler, petHandler, appointmentHandler);
 
             System.out.println("\nThank you for using PetCare!");
@@ -60,9 +59,6 @@ public class Main {
 
     /**
      * Loads owners, pets and appointments in dependency order.
-     * <p>
-     * Owners must be loaded before pets, and pets must be loaded
-     * before appointments.
      *
      * @param manager            clinic manager
      * @param ownerHandler       owner file handler
@@ -79,7 +75,7 @@ public class Main {
             manager.addOwner(owner);
         }
 
-        // Step 2: Load pets using the existing owners.
+        // Step 2: Load pets using existing owners.
         ArrayList<Pet> pets = petHandler.loadPets(owners);
 
         for (Pet pet : pets) {
@@ -109,7 +105,7 @@ public class Main {
     }
 
     /**
-     * Saves all clinic records when the application exits.
+     * Saves all clinic records when the application exits normally.
      *
      * @param manager            clinic manager
      * @param ownerHandler       owner file handler

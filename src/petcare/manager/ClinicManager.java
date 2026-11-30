@@ -16,9 +16,14 @@ import java.util.Comparator;
 public class ClinicManager {
 
     private static final String DISCHARGED = "Discharged";
+
     private static final String ROUTINE = "Routine";
     private static final String URGENT = "Urgent";
     private static final String EMERGENCY = "Emergency";
+
+    private static final String EXPIRED = "EXPIRED";
+    private static final String EXPIRING_SOON = "EXPIRING SOON";
+    private static final String ACTIVE = "ACTIVE";
 
     private static final int WELLNESS_ALERT_DAYS = 30;
 
@@ -35,9 +40,9 @@ public class ClinicManager {
         appointments = new ArrayList<>();
     }
 
-    // ==============================
+    // =====================================
     // OWNER MANAGEMENT
-    // ==============================
+    // =====================================
 
     /**
      * Finds an owner using their ID.
@@ -102,6 +107,7 @@ public class ClinicManager {
             throw new IllegalArgumentException("Owner not found.");
         }
 
+        // Validate new information before modifying the existing owner.
         Owner validatedOwner = new Owner(ownerId, fullName, phoneNumber);
 
         owner.setFullName(validatedOwner.getFullName());
@@ -130,9 +136,9 @@ public class ClinicManager {
         owners.remove(owner);
     }
 
-    // ==============================
+    // =====================================
     // PET MANAGEMENT
-    // ==============================
+    // =====================================
 
     /**
      * Finds a pet using its microchip number.
@@ -202,19 +208,39 @@ public class ClinicManager {
             throw new IllegalArgumentException("Pet not found.");
         }
 
+        // Validate all new pet information first.
         Pet validatedPet = new Pet(pet.getMicrochipNumber(), name, species, pet.getOwnerId(), expiryDate);
 
-        for (Appointment appointment : appointments) {
-
-            if (appointment.getMicrochipNumber().equals(microchipNumber) && !appointment.getAppointmentDate().isBefore(expiryDate)) {
-
-                throw new IllegalArgumentException("Expiry date cannot be before an existing appointment.");
-            }
-        }
+        validatePetAppointmentDates(microchipNumber, expiryDate);
 
         pet.setName(validatedPet.getName());
         pet.setSpecies(validatedPet.getSpecies());
         pet.setWellnessPlanExpiryDate(validatedPet.getWellnessPlanExpiryDate());
+    }
+
+    /**
+     * Ensures that a new expiry date does not invalidate
+     * existing active appointments.
+     * <p>
+     * Discharged appointments are historical records and
+     * do not prevent wellness plan updates.
+     *
+     * @param microchipNumber pet identifier
+     * @param expiryDate      proposed expiry date
+     */
+    private void validatePetAppointmentDates(String microchipNumber, LocalDateTime expiryDate) {
+
+        for (Appointment appointment : appointments) {
+
+            boolean samePet = appointment.getMicrochipNumber().equals(microchipNumber);
+
+            boolean activeAppointment = !DISCHARGED.equals(appointment.getStatus());
+
+            if (samePet && activeAppointment && !appointment.getAppointmentDate().isBefore(expiryDate)) {
+
+                throw new IllegalArgumentException("Expiry date cannot be before an existing appointment.");
+            }
+        }
     }
 
     /**
@@ -232,8 +258,11 @@ public class ClinicManager {
 
         for (Appointment appointment : appointments) {
 
-            if (appointment.getMicrochipNumber().equals(microchipNumber) && !DISCHARGED.equals(appointment.getStatus())) {
+            boolean samePet = appointment.getMicrochipNumber().equals(microchipNumber);
 
+            boolean activeAppointment = !DISCHARGED.equals(appointment.getStatus());
+
+            if (samePet && activeAppointment) {
                 throw new IllegalArgumentException("Cannot delete pet with active appointments.");
             }
         }
@@ -241,9 +270,9 @@ public class ClinicManager {
         pets.remove(pet);
     }
 
-    // ==============================
+    // =====================================
     // APPOINTMENT MANAGEMENT
-    // ==============================
+    // =====================================
 
     /**
      * Finds an appointment using its ID.
@@ -314,27 +343,42 @@ public class ClinicManager {
             throw new IllegalArgumentException("Appointment ID already exists.");
         }
 
-        if (!DISCHARGED.equals(appointment.getStatus())) {
+        if (DISCHARGED.equals(appointment.getStatus())) {
+
+            validateHistoricalAppointment(appointment);
+
+        } else {
+
             validateAppointmentRelationships(appointment);
-            appointments.add(appointment);
-            return;
-        }
-
-        Pet pet = findPetByMicrochip(appointment.getMicrochipNumber());
-
-        if (pet != null) {
-
-            if (!pet.getOwnerId().equals(appointment.getOwnerId())) {
-                throw new IllegalArgumentException("Pet does not belong to this owner.");
-            }
-
-            if (!appointment.getAppointmentDate().isBefore(pet.getWellnessPlanExpiryDate())) {
-
-                throw new IllegalArgumentException("Appointment must be before the wellness plan expiry date.");
-            }
         }
 
         appointments.add(appointment);
+    }
+
+    /**
+     * Validates relationships for historical appointments.
+     * <p>
+     * If the pet still exists, its owner relationship must remain
+     * consistent. Missing pets are permitted for historical records.
+     *
+     * @param appointment historical appointment
+     */
+    private void validateHistoricalAppointment(Appointment appointment) {
+
+        Pet pet = findPetByMicrochip(appointment.getMicrochipNumber());
+
+        if (pet == null) {
+            return;
+        }
+
+        if (!pet.getOwnerId().equals(appointment.getOwnerId())) {
+            throw new IllegalArgumentException("Pet does not belong to this owner.");
+        }
+
+        if (!appointment.getAppointmentDate().isBefore(pet.getWellnessPlanExpiryDate())) {
+
+            throw new IllegalArgumentException("Appointment must be before the wellness plan expiry date.");
+        }
     }
 
     /**
@@ -378,7 +422,7 @@ public class ClinicManager {
             throw new IllegalArgumentException("Appointment not found.");
         }
 
-        if (newStatus == null) {
+        if (newStatus == null || newStatus.isBlank()) {
             throw new IllegalArgumentException("Invalid appointment status update.");
         }
 
@@ -439,12 +483,15 @@ public class ClinicManager {
         appointments.remove(appointment);
     }
 
-    // ==============================
+    // =====================================
     // TRIAGE QUEUE
-    // ==============================
+    // =====================================
 
     /**
      * Returns active appointments ordered by priority and date.
+     * <p>
+     * Priority order:
+     * Emergency -> Urgent -> Routine.
      *
      * @return sorted triage queue
      */
@@ -476,13 +523,14 @@ public class ClinicManager {
             case EMERGENCY -> 1;
             case URGENT -> 2;
             case ROUTINE -> 3;
+
             default -> throw new IllegalArgumentException("Invalid appointment priority.");
         };
     }
 
-    // ==============================
+    // =====================================
     // WELLNESS PLAN ALERTS
-    // ==============================
+    // =====================================
 
     /**
      * Returns pets whose wellness plans expire within 30 days.
@@ -490,6 +538,7 @@ public class ClinicManager {
      * @return upcoming wellness plan alerts
      */
     public ArrayList<Pet> getUpcomingWellnessPlanAlerts() {
+
         return getPetsExpiringWithin30Days(LocalDateTime.now());
     }
 
@@ -499,6 +548,7 @@ public class ClinicManager {
      * @return expired wellness plans
      */
     public ArrayList<Pet> getExpiredWellnessPlans() {
+
         return getExpiredPets(LocalDateTime.now());
     }
 
@@ -518,15 +568,14 @@ public class ClinicManager {
         LocalDateTime expiry = pet.getWellnessPlanExpiryDate();
 
         if (expiry.isBefore(now)) {
-            return "EXPIRED";
+            return EXPIRED;
         }
 
         if (!expiry.isAfter(now.plusDays(WELLNESS_ALERT_DAYS))) {
-
-            return "EXPIRING SOON";
+            return EXPIRING_SOON;
         }
 
-        return "ACTIVE";
+        return ACTIVE;
     }
 
     /**

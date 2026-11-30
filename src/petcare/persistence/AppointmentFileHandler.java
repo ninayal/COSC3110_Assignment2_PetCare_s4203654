@@ -11,10 +11,12 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Handles reading and writing appointment records.
+ * Handles reading, validating and writing appointment records.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
@@ -36,11 +38,10 @@ public class AppointmentFileHandler {
      */
     public ArrayList<Appointment> loadAppointments(List<Owner> owners, List<Pet> pets) throws IOException {
 
-        if (owners == null || pets == null) {
-            throw new IllegalArgumentException("Owner and pet lists cannot be null.");
-        }
+        validateInputLists(owners, pets);
 
         ArrayList<Appointment> appointments = new ArrayList<>();
+        Set<String> registeredIds = new HashSet<>();
 
         if (!Files.exists(FILE_PATH)) {
             Files.createDirectories(FILE_PATH.getParent());
@@ -70,10 +71,8 @@ public class AppointmentFileHandler {
             try {
                 Appointment appointment = parseAppointment(data, owners, pets);
 
-                if (findAppointment(appointments, appointment.getId()) != null) {
-
+                if (!registeredIds.add(appointment.getId())) {
                     System.out.println("Duplicate appointment ID at line " + lineNumber);
-
                     continue;
                 }
 
@@ -86,6 +85,28 @@ public class AppointmentFileHandler {
         }
 
         return appointments;
+    }
+
+    /**
+     * Checks the supplied owner and pet collections.
+     */
+    private void validateInputLists(List<Owner> owners, List<Pet> pets) {
+
+        if (owners == null || pets == null) {
+            throw new IllegalArgumentException("Owner and pet lists cannot be null.");
+        }
+
+        for (Owner owner : owners) {
+            if (owner == null) {
+                throw new IllegalArgumentException("Owner list cannot contain null records.");
+            }
+        }
+
+        for (Pet pet : pets) {
+            if (pet == null) {
+                throw new IllegalArgumentException("Pet list cannot contain null records.");
+            }
+        }
     }
 
     /**
@@ -119,16 +140,11 @@ public class AppointmentFileHandler {
             throw new IllegalArgumentException("Saved fee must be a finite number.");
         }
 
-        // Construct appointment and apply model validation.
         Appointment appointment = new Appointment(id, bookingDate, ownerId, microchipNumber, appointmentDate, priority, baseFee);
 
-        // Validate relationships according to appointment status.
         if (DISCHARGED.equals(status)) {
-
             validateHistoricalRelationships(pets, ownerId, microchipNumber, appointmentDate);
-
         } else {
-
             validateActiveRelationships(owners, pets, ownerId, microchipNumber, appointmentDate);
         }
 
@@ -143,15 +159,6 @@ public class AppointmentFileHandler {
 
     /**
      * Validates relationships for active appointments.
-     * <p>
-     * Active appointments must reference an existing owner
-     * and pet with a valid wellness plan.
-     *
-     * @param owners          existing owners
-     * @param pets            existing pets
-     * @param ownerId         appointment owner ID
-     * @param microchipNumber appointment pet microchip
-     * @param appointmentDate appointment date
      */
     private void validateActiveRelationships(List<Owner> owners, List<Pet> pets, String ownerId, String microchipNumber, LocalDateTime appointmentDate) {
 
@@ -171,18 +178,9 @@ public class AppointmentFileHandler {
     }
 
     /**
-     * Validates relationships for discharged historical appointments.
-     * <p>
-     * Historical appointments are retained even if their owner
-     * or pet has subsequently been removed.
-     * <p>
-     * If the pet still exists, its owner relationship and
-     * wellness plan expiry must remain valid.
-     *
-     * @param pets            existing pets
-     * @param ownerId         appointment owner ID
-     * @param microchipNumber appointment pet microchip
-     * @param appointmentDate appointment date
+     * Validates historical discharged appointments.
+     * Historical records remain available even if their
+     * associated pet has subsequently been deleted.
      */
     private void validateHistoricalRelationships(List<Pet> pets, String ownerId, String microchipNumber, LocalDateTime appointmentDate) {
 
@@ -197,10 +195,6 @@ public class AppointmentFileHandler {
 
     /**
      * Validates the relationship between a pet and an appointment.
-     *
-     * @param pet             associated pet
-     * @param ownerId         appointment owner ID
-     * @param appointmentDate appointment date
      */
     private void validatePetRelationship(Pet pet, String ownerId, LocalDateTime appointmentDate) {
 
@@ -216,9 +210,6 @@ public class AppointmentFileHandler {
 
     /**
      * Verifies that the saved fee matches the calculated fee.
-     *
-     * @param savedFee      fee stored in the file
-     * @param calculatedFee calculated appointment fee
      */
     private void validateSavedFee(double savedFee, double calculatedFee) {
 
@@ -228,10 +219,7 @@ public class AppointmentFileHandler {
     }
 
     /**
-     * Restores attached PDF document filenames.
-     *
-     * @param appointment  appointment to update
-     * @param documentData stored document filenames
+     * Restores attached PDF documents.
      */
     private void restoreDocuments(Appointment appointment, String documentData) {
 
@@ -248,9 +236,6 @@ public class AppointmentFileHandler {
 
     /**
      * Restores the original appointment status.
-     *
-     * @param appointment appointment to update
-     * @param status      stored status
      */
     private void restoreStatus(Appointment appointment, String status) {
 
@@ -267,8 +252,6 @@ public class AppointmentFileHandler {
 
     /**
      * Validates an appointment status.
-     *
-     * @param status status to validate
      */
     private void validateStatus(String status) {
 
@@ -291,11 +274,16 @@ public class AppointmentFileHandler {
         }
 
         ArrayList<String> lines = new ArrayList<>();
+        Set<String> registeredIds = new HashSet<>();
 
         for (Appointment appointment : appointments) {
 
             if (appointment == null) {
                 throw new IllegalArgumentException("Appointment cannot be null.");
+            }
+
+            if (!registeredIds.add(appointment.getId())) {
+                throw new IllegalArgumentException("Duplicate appointment ID: " + appointment.getId());
             }
 
             String documents = appointment.getDocuments().isEmpty() ? "-" : String.join(";", appointment.getDocuments());
@@ -310,10 +298,9 @@ public class AppointmentFileHandler {
         Files.write(FILE_PATH, lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
     }
 
-    // ==============================
-    // PRIVATE HELPER METHODS
-    // ==============================
-
+    /**
+     * Finds an owner by ID.
+     */
     private Owner findOwner(List<Owner> owners, String ownerId) {
 
         for (Owner owner : owners) {
@@ -326,24 +313,15 @@ public class AppointmentFileHandler {
         return null;
     }
 
+    /**
+     * Finds a pet by microchip number.
+     */
     private Pet findPet(List<Pet> pets, String microchipNumber) {
 
         for (Pet pet : pets) {
 
             if (pet.getMicrochipNumber().equals(microchipNumber)) {
                 return pet;
-            }
-        }
-
-        return null;
-    }
-
-    private Appointment findAppointment(List<Appointment> appointments, String appointmentId) {
-
-        for (Appointment appointment : appointments) {
-
-            if (appointment.getId().equals(appointmentId)) {
-                return appointment;
             }
         }
 

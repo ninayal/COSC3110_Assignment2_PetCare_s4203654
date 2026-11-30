@@ -41,14 +41,6 @@ public class Appointment {
 
     /**
      * Creates a new appointment after validating its information.
-     *
-     * @param id              appointment identifier
-     * @param bookingDate     date the appointment was booked
-     * @param ownerId         registered owner identifier
-     * @param microchipNumber pet microchip number
-     * @param appointmentDate scheduled appointment date
-     * @param priority        appointment priority
-     * @param baseFee         original appointment fee
      */
     public Appointment(String id, LocalDateTime bookingDate, String ownerId, String microchipNumber, LocalDateTime appointmentDate, String priority, double baseFee) {
 
@@ -102,13 +94,8 @@ public class Appointment {
         return priority;
     }
 
-    /**
-     * Returns a copy of the attached document filenames.
-     *
-     * @return document collection copy
-     */
-    public ArrayList<String> getDocuments() {
-        return new ArrayList<>(documents);
+    public String getStatus() {
+        return status;
     }
 
     public double getBaseFee() {
@@ -119,8 +106,11 @@ public class Appointment {
         return fee;
     }
 
-    public String getStatus() {
-        return status;
+    /**
+     * Returns a defensive copy of attached documents.
+     */
+    public ArrayList<String> getDocuments() {
+        return new ArrayList<>(documents);
     }
 
     // ==============================
@@ -130,16 +120,14 @@ public class Appointment {
     /**
      * Adds a PDF document using the required filename format.
      * <p>
-     * The filename must start with the appointment ID and
-     * microchip number, followed by a document name and .pdf.
-     *
-     * @param filename PDF document filename
+     * Required format:
+     * appointmentID_microchipNumber_documentName.pdf
      */
     public void addDocument(String filename) {
 
         String prefix = id + "_" + microchipNumber + "_";
 
-        if (filename == null || !filename.startsWith(prefix) || !filename.endsWith(".pdf") || filename.length() <= prefix.length() + 4) {
+        if (filename == null || filename.isBlank() || !filename.equals(filename.trim()) || !filename.startsWith(prefix) || !filename.endsWith(".pdf") || filename.length() <= prefix.length() + 4 || filename.contains("/") || filename.contains("\\") || filename.contains("|") || filename.contains(";") || filename.contains("\n") || filename.contains("\r")) {
 
             throw new IllegalArgumentException("Invalid document filename format.");
         }
@@ -156,16 +144,13 @@ public class Appointment {
     // ==============================
 
     /**
-     * Updates the appointment status following the required sequence.
-     * <p>
-     * Scheduled -> InTreatment -> Discharged
-     *
-     * @param newStatus requested appointment status
+     * Updates the appointment status following the required sequence:
+     * Scheduled -> InTreatment -> Discharged.
      */
     public void updateStatus(String newStatus) {
 
-        if (newStatus == null) {
-            throw new IllegalArgumentException("Appointment status cannot be null.");
+        if (newStatus == null || newStatus.isBlank()) {
+            throw new IllegalArgumentException("Appointment status cannot be null or blank.");
         }
 
         if (SCHEDULED.equals(status) && IN_TREATMENT.equals(newStatus)) {
@@ -187,10 +172,6 @@ public class Appointment {
 
     /**
      * Upgrades appointment priority without allowing downgrades.
-     * <p>
-     * Routine -> Urgent -> Emergency
-     *
-     * @param newPriority requested priority
      */
     public void upgradePriority(String newPriority) {
 
@@ -209,7 +190,7 @@ public class Appointment {
 
         priority = newPriority;
 
-        // Recalculate from original base fee
+        // Recalculate using the original base fee.
         fee = calculateFee(baseFee, priority);
     }
 
@@ -248,7 +229,7 @@ public class Appointment {
 
     private void validateAppointmentDate(LocalDateTime bookingDate, LocalDateTime appointmentDate) {
 
-        if (appointmentDate == null || appointmentDate.toLocalDate().isBefore(bookingDate.toLocalDate())) {
+        if (appointmentDate == null || appointmentDate.isBefore(bookingDate)) {
 
             throw new IllegalArgumentException("Appointment date cannot be before booking date.");
         }
@@ -283,13 +264,11 @@ public class Appointment {
 
     /**
      * Returns the numerical priority level.
-     *
-     * @param priority appointment priority
-     * @return priority level
      */
     private int getPriorityLevel(String priority) {
 
         switch (priority) {
+
             case ROUTINE:
                 return 1;
 
@@ -306,10 +285,6 @@ public class Appointment {
 
     /**
      * Calculates the final fee based on appointment priority.
-     *
-     * @param baseFee  original appointment fee
-     * @param priority appointment priority
-     * @return calculated fee rounded to two decimal places
      */
     private double calculateFee(double baseFee, String priority) {
 
