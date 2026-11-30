@@ -330,11 +330,24 @@ public class ConsoleMenu {
         try {
             System.out.println("\n--- Register Pet ---");
 
-            String microchip = readInput("Enter microchip number: ");
-            String name = readInput("Enter pet name: ");
-            String species = readInput("Enter species: ");
+            String microchip;
+            while (true) {
+                microchip = readInput("Enter microchip number: ");
 
-            System.out.println("\nRegistered owners:");
+                if (!microchip.matches("[0-9]{10}")) {
+                    System.out.println("Error: Microchip number must contain exactly 10 digits.");
+                    continue;
+                }
+
+                if (manager.findPetByMicrochip(microchip) != null) {
+                    System.out.println("Error: Microchip number already exists.");
+                    continue;
+                }
+                break;
+            }
+
+            String name = readNonBlankText("Enter pet name: ", "Pet name");
+            String species = readNonBlankText("Enter species: ", "Species");
 
             ArrayList<Owner> owners = manager.getAllOwners();
 
@@ -343,22 +356,70 @@ public class ConsoleMenu {
                 return;
             }
 
+            System.out.println("\nRegistered owners:");
             for (Owner owner : owners) {
                 System.out.println(owner.getId() + " | " + owner.getFullName());
             }
 
-            String ownerId = readInput("Enter owner ID: ");
+            String ownerId;
+            while (true) {
+                ownerId = readInput("Enter owner ID: ");
 
-            LocalDateTime expiryDate = readDate("Enter wellness plan expiry date (yyyy-MM-ddTHH:mm): ");
+                if (!ownerId.matches("o-[0-9]{7}")) {
+                    System.out.println("Error: Invalid owner ID. Use o- followed by 7 digits.");
+                    continue;
+                }
+
+                if (manager.findOwnerById(ownerId) == null) {
+                    System.out.println("Error: Owner does not exist.");
+                    continue;
+                }
+                break;
+            }
+
+            LocalDateTime expiryDate = readDateWithRetry("Enter wellness plan expiry date (yyyy-MM-ddTHH:mm): ");
 
             Pet pet = new Pet(microchip, name, species, ownerId, expiryDate);
-
             manager.addPet(pet);
 
             System.out.println("Pet registered successfully.");
 
         } catch (IllegalArgumentException e) {
             displayError(e);
+        }
+    }
+
+    /**
+     * Reads a required text field and rejects invalid persistence characters immediately.
+     */
+    private String readNonBlankText(String prompt, String fieldName) {
+
+        while (true) {
+            String value = readInput(prompt);
+
+            if (value.isBlank()) {
+                System.out.println("Error: " + fieldName + " cannot be empty.");
+            } else if (value.contains("|") || value.contains("\n") || value.contains("\r")) {
+                System.out.println("Error: " + fieldName + " contains invalid characters.");
+            } else {
+                return value;
+            }
+        }
+    }
+
+    /**
+     * Repeats date input until a valid ISO local date-time is entered.
+     */
+    private LocalDateTime readDateWithRetry(String prompt) {
+
+        while (true) {
+            String input = readInput(prompt);
+
+            try {
+                return LocalDateTime.parse(input);
+            } catch (DateTimeParseException e) {
+                System.out.println("Error: Invalid date format. Use yyyy-MM-ddTHH:mm.");
+            }
         }
     }
 
@@ -392,6 +453,11 @@ public class ConsoleMenu {
         System.out.println("\n--- Search Pet ---");
 
         String microchip = readInput("Enter microchip number: ");
+
+        if (!microchip.matches("[0-9]{10}")) {
+            System.out.println("Invalid microchip number format. Enter exactly 10 digits.");
+            return;
+        }
 
         Pet pet = manager.findPetByMicrochip(microchip);
 
@@ -596,6 +662,11 @@ public class ConsoleMenu {
 
         String id = readInput("Enter appointment ID: ");
 
+        if (!id.matches("a-[0-9]{10}")) {
+            System.out.println("Invalid appointment ID format. Use a- followed by 10 digits.");
+            return;
+        }
+
         Appointment appointment = manager.findAppointmentById(id);
 
         if (appointment == null) {
@@ -664,26 +735,32 @@ public class ConsoleMenu {
             }
 
             System.out.println("Current status: " + appointment.getStatus());
-            System.out.println("1. InTreatment");
-            System.out.println("2. Discharged");
-
-            String choice = readInput("Select new status: ");
 
             String newStatus;
 
-            switch (choice) {
+            if ("Scheduled".equals(appointment.getStatus())) {
+                System.out.println("1. InTreatment");
+                String choice = readInput("Select new status: ");
 
-                case "1":
-                    newStatus = "InTreatment";
-                    break;
-
-                case "2":
-                    newStatus = "Discharged";
-                    break;
-
-                default:
-                    System.out.println("Invalid status choice.");
+                if (!"1".equals(choice)) {
+                    System.out.println("Invalid status choice. Select 1.");
                     return;
+                }
+                newStatus = "InTreatment";
+
+            } else if ("InTreatment".equals(appointment.getStatus())) {
+                System.out.println("1. Discharged");
+                String choice = readInput("Select new status: ");
+
+                if (!"1".equals(choice)) {
+                    System.out.println("Invalid status choice. Select 1.");
+                    return;
+                }
+                newStatus = "Discharged";
+
+            } else {
+                System.out.println("Appointment is already discharged. No further status update is allowed.");
+                return;
             }
 
             manager.updateAppointmentStatus(id, newStatus);
