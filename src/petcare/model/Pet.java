@@ -16,17 +16,14 @@ public class Pet {
     private String species;
     private LocalDateTime wellnessPlanExpiryDate;
 
-    /**
-     * Creates a pet after validating the supplied information.
-     *
-     * @param microchipNumber        unique 10-digit microchip number
-     * @param name                   pet name
-     * @param species                pet species
-     * @param ownerId                registered owner identifier
-     * @param wellnessPlanExpiryDate wellness plan expiry date
-     */
-    public Pet(String microchipNumber, String name, String species, String ownerId, LocalDateTime wellnessPlanExpiryDate) {
-
+    // Creates a pet after checking the supplied information.
+    public Pet(
+            String microchipNumber,
+            String name,
+            String species,
+            String ownerId,
+            LocalDateTime wellnessPlanExpiryDate
+    ) {
         validateMicrochipNumber(microchipNumber);
         validateOwnerId(ownerId);
 
@@ -38,9 +35,7 @@ public class Pet {
         setWellnessPlanExpiryDate(wellnessPlanExpiryDate);
     }
 
-    // ==============================
-    // GETTERS
-    // ==============================
+    // Getters
 
     public String getMicrochipNumber() {
         return microchipNumber;
@@ -62,115 +57,68 @@ public class Pet {
         return wellnessPlanExpiryDate;
     }
 
-    // ==============================
-    // SETTERS
-    // ==============================
+    // Setters
 
-    /**
-     * Updates the pet's name.
-     *
-     * @param name new pet name
-     */
+    // Updates the pet's name.
     public void setName(String name) {
-
         validateTextField(name, "Pet name");
-
         this.name = name.trim();
     }
 
-    /**
-     * Updates the pet's species.
-     *
-     * @param species new pet species
-     */
+    // Updates the pet's species.
     public void setSpecies(String species) {
-
         validateTextField(species, "Species");
-
         this.species = species.trim();
     }
 
-    /**
-     * Updates the wellness plan expiry date.
-     *
-     * @param expiryDate new expiry date
-     */
+    // Updates the wellness plan expiry date.
     public void setWellnessPlanExpiryDate(LocalDateTime expiryDate) {
-
         validateExpiryDate(expiryDate);
-
         this.wellnessPlanExpiryDate = expiryDate;
     }
 
-    // ==============================
-    // PRIVATE VALIDATION
-    // ==============================
+    // Private validation methods
 
-    /**
-     * Validates the microchip number.
-     * <p>
-     * Required format: exactly 10 digits.
-     *
-     * @param microchipNumber microchip number
-     */
+    // Checks that the microchip number contains exactly 10 digits.
     private static void validateMicrochipNumber(String microchipNumber) {
-
-        if (microchipNumber == null || !microchipNumber.matches("[0-9]{10}")) {
-
-            throw new IllegalArgumentException("Microchip number must contain exactly 10 digits.");
+        if (microchipNumber == null
+                || !microchipNumber.matches("[0-9]{10}")) {
+            throw new IllegalArgumentException(
+                    "Microchip number must contain exactly 10 digits."
+            );
         }
     }
 
-    /**
-     * Validates the owner ID.
-     * <p>
-     * Required format: o- followed by seven digits.
-     *
-     * @param ownerId owner identifier
-     */
+    // Checks that the owner ID uses the required format.
     private static void validateOwnerId(String ownerId) {
-
         if (ownerId == null || !ownerId.matches("o-[0-9]{7}")) {
-
             throw new IllegalArgumentException("Invalid owner ID.");
         }
     }
 
-    /**
-     * Validates text fields before storing them.
-     * <p>
-     * Prevents empty values and characters that could
-     * corrupt the pipe-delimited persistence format.
-     *
-     * @param value     text to validate
-     * @param fieldName name of the field
-     */
+    // Checks that text fields are not empty or invalid for file storage.
     private static void validateTextField(String value, String fieldName) {
-
         if (value == null || value.isBlank()) {
-
-            throw new IllegalArgumentException(fieldName + " cannot be empty.");
+            throw new IllegalArgumentException(
+                    fieldName + " cannot be empty."
+            );
         }
 
-        if (value.contains("|") || value.contains("\n") || value.contains("\r")) {
-
-            throw new IllegalArgumentException(fieldName + " contains invalid characters.");
+        if (value.contains("|")
+                || value.contains("\n")
+                || value.contains("\r")) {
+            throw new IllegalArgumentException(
+                    fieldName + " contains invalid characters."
+            );
         }
     }
 
-    /**
-     * Validates the wellness plan expiry date.
-     * <p>
-     * Past dates are permitted because expired wellness
-     * plans must remain available for clinic alerts.
-     *
-     * @param expiryDate wellness plan expiry date
-     */
+    // Checks that the wellness plan expiry date is provided.
     private static void validateExpiryDate(LocalDateTime expiryDate) {
-
         if (expiryDate == null) {
-
-            throw new IllegalArgumentException("Wellness plan expiry date cannot be null.");
+            throw new IllegalArgumentException(
+                    "Wellness plan expiry date cannot be null."
+            );
         }
     }
 }
