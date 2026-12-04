@@ -290,18 +290,6 @@ The following workflows can be used when checking the application:
     and check that the records remain available.
 
 
-## 📚 Course Information
-
-  Item          Details
-  ------------- ---------------------------------------------------
-  Course        COSC3110 / COSC3111 - Java Programming
-  Project       Assignment 2 - Java Console Application (Part 1)
-  Application   PetCare Management System
-  Language      Java 17
-  Storage       Local text files
-  Student       Lam Thanh Yen Nhi
-  Student ID    s4203654
-
 Made for the Java Programming assignment\
 **PetCare Management System** · 🐾
-:::
+
