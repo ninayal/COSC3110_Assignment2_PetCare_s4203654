@@ -9,12 +9,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 
 /**
- * Manages owners, pets and appointments registered with the clinic.
+ * Manages the owners, pets and appointments in the clinic.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
 public class ClinicManager {
-
     private static final String DISCHARGED = "Discharged";
 
     private static final String ROUTINE = "Routine";
@@ -32,7 +31,7 @@ public class ClinicManager {
     private final ArrayList<Appointment> appointments;
 
     /**
-     * Creates an empty clinic manager.
+     * Creates the lists used to store clinic records.
      */
     public ClinicManager() {
         owners = new ArrayList<>();
@@ -45,13 +44,10 @@ public class ClinicManager {
     // =====================================
 
     /**
-     * Finds an owner using their ID.
+     * Finds an owner by ID.
      *
-     * @param ownerId owner identifier
-     * @return matching owner, or null if not found
      */
     public Owner findOwnerById(String ownerId) {
-
         if (ownerId == null) {
             return null;
         }
@@ -66,21 +62,18 @@ public class ClinicManager {
     }
 
     /**
-     * Returns a copy of all registered owners.
+     * Returns all owners.
      *
-     * @return owner collection copy
      */
     public ArrayList<Owner> getAllOwners() {
         return new ArrayList<>(owners);
     }
 
     /**
-     * Registers a new owner.
+     * Adds a new owner.
      *
-     * @param owner owner to register
      */
     public void addOwner(Owner owner) {
-
         if (owner == null) {
             throw new IllegalArgumentException("Owner cannot be null.");
         }
@@ -93,14 +86,11 @@ public class ClinicManager {
     }
 
     /**
-     * Updates an owner's name and phone number.
+     * Updates an owner's details.
      *
-     * @param ownerId     owner identifier
-     * @param fullName    new full name
-     * @param phoneNumber new phone number
      */
-    public void updateOwner(String ownerId, String fullName, String phoneNumber) {
-
+    public void updateOwner(
+            String ownerId, String fullName, String phoneNumber) {
         Owner owner = findOwnerById(ownerId);
 
         if (owner == null) {
@@ -115,12 +105,10 @@ public class ClinicManager {
     }
 
     /**
-     * Deletes an owner who has no registered pets.
+     * Deletes an owner if they have no pets.
      *
-     * @param ownerId owner identifier
      */
     public void deleteOwner(String ownerId) {
-
         Owner owner = findOwnerById(ownerId);
 
         if (owner == null) {
@@ -129,7 +117,9 @@ public class ClinicManager {
 
         for (Pet pet : pets) {
             if (pet.getOwnerId().equals(ownerId)) {
-                throw new IllegalArgumentException("Cannot delete owner with registered pets.");
+                throw new IllegalArgumentException(
+                        "Cannot delete owner with registered pets."
+                );
             }
         }
 
@@ -141,13 +131,10 @@ public class ClinicManager {
     // =====================================
 
     /**
-     * Finds a pet using its microchip number.
+     * Finds a pet by microchip number.
      *
-     * @param microchipNumber pet microchip number
-     * @return matching pet, or null if not found
      */
     public Pet findPetByMicrochip(String microchipNumber) {
-
         if (microchipNumber == null) {
             return null;
         }
@@ -162,21 +149,18 @@ public class ClinicManager {
     }
 
     /**
-     * Returns a copy of all registered pets.
+     * Returns all pets.
      *
-     * @return pet collection copy
      */
     public ArrayList<Pet> getAllPets() {
         return new ArrayList<>(pets);
     }
 
     /**
-     * Registers a new pet.
+     * Adds a new pet.
      *
-     * @param pet pet to register
      */
     public void addPet(Pet pet) {
-
         if (pet == null) {
             throw new IllegalArgumentException("Pet cannot be null.");
         }
@@ -186,22 +170,21 @@ public class ClinicManager {
         }
 
         if (findPetByMicrochip(pet.getMicrochipNumber()) != null) {
-            throw new IllegalArgumentException("Microchip number already exists.");
+            throw new IllegalArgumentException(
+                    "Microchip number already exists."
+            );
         }
 
         pets.add(pet);
     }
 
     /**
-     * Updates a pet's information.
+     * Updates a pet's details.
      *
-     * @param microchipNumber pet identifier
-     * @param name            new pet name
-     * @param species         new species
-     * @param expiryDate      new wellness expiry date
      */
-    public void updatePet(String microchipNumber, String name, String species, LocalDateTime expiryDate) {
-
+    public void updatePet(
+            String microchipNumber, String name, String species,
+            LocalDateTime expiryDate) {
         Pet pet = findPetByMicrochip(microchipNumber);
 
         if (pet == null) {
@@ -209,7 +192,10 @@ public class ClinicManager {
         }
 
         // Validate all new pet information first.
-        Pet validatedPet = new Pet(pet.getMicrochipNumber(), name, species, pet.getOwnerId(), expiryDate);
+        Pet validatedPet = new Pet(
+                pet.getMicrochipNumber(), name, species,
+                pet.getOwnerId(), expiryDate
+        );
 
         validatePetAppointmentDates(microchipNumber, expiryDate);
 
@@ -219,37 +205,31 @@ public class ClinicManager {
     }
 
     /**
-     * Ensures that a new expiry date does not invalidate
-     * existing active appointments.
-     * <p>
-     * Discharged appointments are historical records and
+     * Checks that the new expiry date does not affect active appointments.
      * do not prevent wellness plan updates.
      *
-     * @param microchipNumber pet identifier
-     * @param expiryDate      proposed expiry date
      */
-    private void validatePetAppointmentDates(String microchipNumber, LocalDateTime expiryDate) {
-
+    private void validatePetAppointmentDates(
+            String microchipNumber, LocalDateTime expiryDate) {
         for (Appointment appointment : appointments) {
-
             boolean samePet = appointment.getMicrochipNumber().equals(microchipNumber);
 
             boolean activeAppointment = !DISCHARGED.equals(appointment.getStatus());
 
-            if (samePet && activeAppointment && !appointment.getAppointmentDate().isBefore(expiryDate)) {
-
-                throw new IllegalArgumentException("Expiry date cannot be before an existing appointment.");
+            if (samePet && activeAppointment
+                    && !appointment.getAppointmentDate().isBefore(expiryDate)) {
+                throw new IllegalArgumentException(
+                        "Expiry date cannot be before an existing appointment."
+                );
             }
         }
     }
 
     /**
-     * Deletes a pet if it has no active appointments.
+     * Deletes a pet if it has no appointment records.
      *
-     * @param microchipNumber pet identifier
      */
     public void deletePet(String microchipNumber) {
-
         Pet pet = findPetByMicrochip(microchipNumber);
 
         if (pet == null) {
@@ -257,13 +237,12 @@ public class ClinicManager {
         }
 
         for (Appointment appointment : appointments) {
-
             boolean samePet = appointment.getMicrochipNumber().equals(microchipNumber);
 
-            boolean activeAppointment = !DISCHARGED.equals(appointment.getStatus());
-
-            if (samePet && activeAppointment) {
-                throw new IllegalArgumentException("Cannot delete pet with active appointments.");
+            if (samePet) {
+                throw new IllegalArgumentException(
+                        "Cannot delete pet while appointment records exist, including discharged appointments."
+                );
             }
         }
 
@@ -275,13 +254,10 @@ public class ClinicManager {
     // =====================================
 
     /**
-     * Finds an appointment using its ID.
+     * Finds an appointment by ID.
      *
-     * @param appointmentId appointment identifier
-     * @return matching appointment, or null if not found
      */
     public Appointment findAppointmentById(String appointmentId) {
-
         if (appointmentId == null) {
             return null;
         }
@@ -296,21 +272,18 @@ public class ClinicManager {
     }
 
     /**
-     * Returns a copy of all appointments.
+     * Returns all appointments.
      *
-     * @return appointment collection copy
      */
     public ArrayList<Appointment> getAllAppointments() {
         return new ArrayList<>(appointments);
     }
 
     /**
-     * Adds a new appointment after validating its relationships.
+     * Adds a new appointment after checking its details.
      *
-     * @param appointment appointment to register
      */
     public void addAppointment(Appointment appointment) {
-
         if (appointment == null) {
             throw new IllegalArgumentException("Appointment cannot be null.");
         }
@@ -325,16 +298,11 @@ public class ClinicManager {
     }
 
     /**
-     * Restores an appointment loaded from persistent storage.
-     * <p>
-     * Active appointments must reference existing owners and pets.
-     * Discharged appointments are retained as historical records,
+     * Restores an appointment from storage.
      * even if their related owner or pet has been deleted.
      *
-     * @param appointment appointment to restore
      */
     public void restoreAppointment(Appointment appointment) {
-
         if (appointment == null) {
             throw new IllegalArgumentException("Appointment cannot be null.");
         }
@@ -344,11 +312,9 @@ public class ClinicManager {
         }
 
         if (DISCHARGED.equals(appointment.getStatus())) {
-
             validateHistoricalAppointment(appointment);
 
         } else {
-
             validateAppointmentRelationships(appointment);
         }
 
@@ -356,15 +322,10 @@ public class ClinicManager {
     }
 
     /**
-     * Validates relationships for historical appointments.
-     * <p>
-     * If the pet still exists, its owner relationship must remain
-     * consistent. Missing pets are permitted for historical records.
+     * Checks the relationships for a discharged appointment.
      *
-     * @param appointment historical appointment
      */
     private void validateHistoricalAppointment(Appointment appointment) {
-
         Pet pet = findPetByMicrochip(appointment.getMicrochipNumber());
 
         if (pet == null) {
@@ -375,19 +336,19 @@ public class ClinicManager {
             throw new IllegalArgumentException("Pet does not belong to this owner.");
         }
 
-        if (!appointment.getAppointmentDate().isBefore(pet.getWellnessPlanExpiryDate())) {
-
-            throw new IllegalArgumentException("Appointment must be before the wellness plan expiry date.");
+        if (!appointment.getAppointmentDate().isBefore(
+                pet.getWellnessPlanExpiryDate())) {
+            throw new IllegalArgumentException(
+                    "Appointment must be before the wellness plan expiry date."
+            );
         }
     }
 
     /**
-     * Validates the owner, pet and wellness plan relationship.
+     * Checks that the owner, pet and wellness plan match.
      *
-     * @param appointment appointment to validate
      */
     private void validateAppointmentRelationships(Appointment appointment) {
-
         if (findOwnerById(appointment.getOwnerId()) == null) {
             throw new IllegalArgumentException("Owner does not exist.");
         }
@@ -402,20 +363,19 @@ public class ClinicManager {
             throw new IllegalArgumentException("Pet does not belong to this owner.");
         }
 
-        if (!appointment.getAppointmentDate().isBefore(pet.getWellnessPlanExpiryDate())) {
-
-            throw new IllegalArgumentException("Appointment must be before the wellness plan expiry date.");
+        if (!appointment.getAppointmentDate().isBefore(
+                pet.getWellnessPlanExpiryDate())) {
+            throw new IllegalArgumentException(
+                    "Appointment must be before the wellness plan expiry date."
+            );
         }
     }
 
     /**
-     * Updates an appointment's status.
+     * Updates an appointment status.
      *
-     * @param appointmentId appointment identifier
-     * @param newStatus     requested status
      */
     public void updateAppointmentStatus(String appointmentId, String newStatus) {
-
         Appointment appointment = findAppointmentById(appointmentId);
 
         if (appointment == null) {
@@ -430,13 +390,10 @@ public class ClinicManager {
     }
 
     /**
-     * Upgrades an appointment's priority.
+     * Changes an appointment to a higher priority.
      *
-     * @param appointmentId appointment identifier
-     * @param newPriority   requested priority
      */
     public void upgradeAppointmentPriority(String appointmentId, String newPriority) {
-
         Appointment appointment = findAppointmentById(appointmentId);
 
         if (appointment == null) {
@@ -447,13 +404,11 @@ public class ClinicManager {
     }
 
     /**
-     * Attaches a PDF document to an appointment.
+     * Adds a PDF document to an appointment.
      *
-     * @param appointmentId appointment identifier
-     * @param documentName  PDF document name
      */
-    public void addAppointmentDocument(String appointmentId, String documentName) {
-
+    public void addAppointmentDocument(
+            String appointmentId, String documentName) {
         Appointment appointment = findAppointmentById(appointmentId);
 
         if (appointment == null) {
@@ -464,12 +419,10 @@ public class ClinicManager {
     }
 
     /**
-     * Deletes an appointment unless it has been discharged.
+     * Deletes an appointment if it has not been discharged.
      *
-     * @param appointmentId appointment identifier
      */
     public void deleteAppointment(String appointmentId) {
-
         Appointment appointment = findAppointmentById(appointmentId);
 
         if (appointment == null) {
@@ -477,7 +430,9 @@ public class ClinicManager {
         }
 
         if (DISCHARGED.equals(appointment.getStatus())) {
-            throw new IllegalArgumentException("Discharged appointments must be kept in the system.");
+            throw new IllegalArgumentException(
+                    "Discharged appointments must be kept in the system."
+            );
         }
 
         appointments.remove(appointment);
@@ -488,37 +443,32 @@ public class ClinicManager {
     // =====================================
 
     /**
-     * Returns active appointments ordered by priority and date.
-     * <p>
-     * Priority order:
-     * Emergency -> Urgent -> Routine.
+     * Returns active appointments in triage order.
      *
-     * @return sorted triage queue
      */
     public ArrayList<Appointment> getTriageQueue() {
-
         ArrayList<Appointment> queue = new ArrayList<>();
 
         for (Appointment appointment : appointments) {
-
             if (!DISCHARGED.equals(appointment.getStatus())) {
                 queue.add(appointment);
             }
         }
 
-        queue.sort(Comparator.comparingInt((Appointment appointment) -> getPriorityRank(appointment.getPriority())).thenComparing(Appointment::getAppointmentDate));
+        queue.sort(
+                Comparator.comparingInt((Appointment appointment) ->
+                                getPriorityRank(appointment.getPriority()))
+                        .thenComparing(Appointment::getAppointmentDate)
+        );
 
         return queue;
     }
 
     /**
-     * Returns the sorting rank of an appointment priority.
+     * Gets the sorting order for a priority.
      *
-     * @param priority appointment priority
-     * @return priority rank
      */
     private int getPriorityRank(String priority) {
-
         return switch (priority) {
             case EMERGENCY -> 1;
             case URGENT -> 2;
@@ -533,33 +483,26 @@ public class ClinicManager {
     // =====================================
 
     /**
-     * Returns pets whose wellness plans expire within 30 days.
+     * Returns pets with wellness plans expiring soon.
      *
-     * @return upcoming wellness plan alerts
      */
     public ArrayList<Pet> getUpcomingWellnessPlanAlerts() {
-
         return getPetsExpiringWithin30Days(LocalDateTime.now());
     }
 
     /**
-     * Returns pets whose wellness plans have expired.
+     * Returns pets with expired wellness plans.
      *
-     * @return expired wellness plans
      */
     public ArrayList<Pet> getExpiredWellnessPlans() {
-
         return getExpiredPets(LocalDateTime.now());
     }
 
     /**
-     * Determines the wellness alert status of a pet.
+     * Gets the wellness plan status for a pet.
      *
-     * @param pet pet to evaluate
-     * @return EXPIRED, EXPIRING SOON or ACTIVE
      */
     public String getWellnessAlertStatus(Pet pet) {
-
         if (pet == null) {
             throw new IllegalArgumentException("Pet cannot be null.");
         }
@@ -579,14 +522,11 @@ public class ClinicManager {
     }
 
     /**
-     * Finds pets whose wellness plans expire within 30 days
-     * from a specified date.
+     * Finds pets expiring within 30 days of the given date.
      *
-     * @param currentDateTime reference date and time
-     * @return pets with upcoming expiry dates
      */
-    public ArrayList<Pet> getPetsExpiringWithin30Days(LocalDateTime currentDateTime) {
-
+    public ArrayList<Pet> getPetsExpiringWithin30Days(
+            LocalDateTime currentDateTime) {
         if (currentDateTime == null) {
             throw new IllegalArgumentException("Current date cannot be null.");
         }
@@ -596,11 +536,9 @@ public class ClinicManager {
         LocalDateTime endDate = currentDateTime.plusDays(WELLNESS_ALERT_DAYS);
 
         for (Pet pet : pets) {
-
             LocalDateTime expiryDate = pet.getWellnessPlanExpiryDate();
 
             if (!expiryDate.isBefore(currentDateTime) && !expiryDate.isAfter(endDate)) {
-
                 expiringPets.add(pet);
             }
         }
@@ -611,13 +549,11 @@ public class ClinicManager {
     }
 
     /**
-     * Finds pets whose wellness plans expired before a specified date.
+     * Finds pets that expired before the given date.
      *
-     * @param currentDateTime reference date and time
-     * @return pets with expired wellness plans
      */
-    public ArrayList<Pet> getExpiredPets(LocalDateTime currentDateTime) {
-
+    public ArrayList<Pet> getExpiredPets(
+            LocalDateTime currentDateTime) {
         if (currentDateTime == null) {
             throw new IllegalArgumentException("Current date cannot be null.");
         }
@@ -625,9 +561,7 @@ public class ClinicManager {
         ArrayList<Pet> expiredPets = new ArrayList<>();
 
         for (Pet pet : pets) {
-
             if (pet.getWellnessPlanExpiryDate().isBefore(currentDateTime)) {
-
                 expiredPets.add(pet);
             }
         }
