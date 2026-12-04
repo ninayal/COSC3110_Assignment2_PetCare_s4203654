@@ -1,134 +1,172 @@
 package petcare.ui;
 
 /**
- * Coordinates the appointment console workflows.
+ * Handles the appointment menu and its operations.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
 
 import petcare.manager.ClinicManager;
 import petcare.model.Appointment;
-import petcare.model.Owner;
-import petcare.model.Pet;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Scanner;
 
 public class AppointmentMenu {
+
+    private static final String DIVIDER =
+            "------------------------------------------------";
+
     private final ClinicManager manager;
     private final ConsolePrompts prompts;
 
     public AppointmentMenu(ClinicManager manager, Scanner scanner) {
         if (manager == null || scanner == null) {
-            throw new IllegalArgumentException("Manager and scanner cannot be null.");
+            throw new IllegalArgumentException(
+                    "Manager and scanner cannot be null."
+            );
         }
+
         this.manager = manager;
         this.prompts = new ConsolePrompts(scanner);
     }
 
+    // Keeps showing the appointment menu until the user goes back.
     public void show() {
-
         boolean running = true;
 
         while (running && !prompts.isEndOfInput()) {
+            displayMenu();
 
-            System.out.println("\n================================");
-            System.out.println("      APPOINTMENT MANAGEMENT");
-            System.out.println("================================");
-            System.out.println("1. Create Appointment");
-            System.out.println("2. View All Appointments");
-            System.out.println("3. Search Appointment");
-            System.out.println("4. Add PDF Document");
-            System.out.println("5. Update Appointment Status");
-            System.out.println("6. Upgrade Appointment Priority");
-            System.out.println("7. Delete Appointment");
-            System.out.println("8. Back to Main Menu");
-            System.out.println("================================");
-
-            String choice = prompts.readInput("Enter your choice: ");
+            String choice = prompts.readInput(
+                    ConsoleColors.prompt("Select an option [1-8]: ")
+            );
 
             switch (choice) {
-
-                case "1":
-                    createAppointment();
-                    break;
-
-                case "2":
-                    viewAllAppointments();
-                    break;
-
-                case "3":
-                    searchAppointment();
-                    break;
-
-                case "4":
-                    addAppointmentDocument();
-                    break;
-
-                case "5":
-                    updateAppointmentStatus();
-                    break;
-
-                case "6":
-                    upgradeAppointmentPriority();
-                    break;
-
-                case "7":
-                    deleteAppointment();
-                    break;
-
-                case "8":
-                    running = false;
-                    break;
-
-                default:
-                    prompts.displayInvalidChoice();
+                case "1" -> createAppointment();
+                case "2" -> viewAllAppointments();
+                case "3" -> searchAppointment();
+                case "4" -> addAppointmentDocument();
+                case "5" -> updateAppointmentStatus();
+                case "6" -> upgradeAppointmentPriority();
+                case "7" -> deleteAppointment();
+                case "8" -> running = false;
+                default -> displayInvalidChoice();
             }
         }
     }
 
+    // Prints all appointment options.
+    private void displayMenu() {
+        System.out.println();
+        System.out.println(ConsoleColors.heading("  APPOINTMENT MANAGEMENT"));
+        displayDivider();
+
+        displayOption("1.", "Create Appointment");
+        displayOption("2.", "View All Appointments");
+        displayOption("3.", "Search Appointment");
+        displayOption("4.", "Add PDF Document");
+        displayOption("5.", "Update Appointment Status");
+        displayOption("6.", "Upgrade Appointment Priority");
+        displayOption("7.", "Delete Appointment");
+        displayOption("8.", "Back to Main Menu");
+
+        displayDivider();
+    }
+
+    // Displays one menu option.
+    private void displayOption(String number, String text) {
+        System.out.println(
+                "  " + ConsoleColors.option(number, text)
+        );
+    }
+
+    // Uses the same divider style as the other menus.
+    private void displayDivider() {
+        System.out.println(ConsoleColors.divider(DIVIDER));
+    }
+
+    // Shows a message when the selected option is not available.
+    private void displayInvalidChoice() {
+        System.out.println(
+                ConsoleColors.error(
+                        "Invalid choice. Please select an option from 1 to 8."
+                )
+        );
+    }
+
+    // Creates a new appointment using the details entered by the user.
     private void createAppointment() {
-
         try {
-            System.out.println("\n--- Create Appointment ---");
+            displaySectionTitle("Create Appointment");
 
-            String id = prompts.readInput("Enter appointment ID: ");
-            String ownerId = prompts.readInput("Enter owner ID: ");
-            String microchip = prompts.readInput("Enter pet microchip number: ");
+            String id = prompts.readInput(
+                    ConsoleColors.prompt("Enter appointment ID: ")
+            );
 
-            LocalDateTime appointmentDate = prompts.readDate("Enter appointment date (yyyy-MM-ddTHH:mm): ");
+            String ownerId = prompts.readInput(
+                    ConsoleColors.prompt("Enter owner ID: ")
+            );
 
-            System.out.println("Priority options: Routine, Urgent, Emergency");
+            String microchip = prompts.readInput(
+                    ConsoleColors.prompt("Enter pet microchip number: ")
+            );
 
-            String priority = prompts.readInput("Enter priority: ");
+            LocalDateTime appointmentDate = prompts.readDate(
+                    ConsoleColors.prompt(
+                            "Enter appointment date (yyyy-MM-ddTHH:mm): "
+                    )
+            );
+
+            System.out.println(
+                    ConsoleColors.description(
+                            "Priority options: Routine, Urgent, Emergency"
+                    )
+            );
+
+            String priority = prompts.readInput(
+                    ConsoleColors.prompt("Enter priority: ")
+            );
 
             double baseFee = prompts.readPositiveFee();
 
             LocalDateTime bookingDate = LocalDateTime.now();
 
-            Appointment appointment = new Appointment(id, bookingDate, ownerId, microchip, appointmentDate, priority, baseFee);
+            Appointment appointment = new Appointment(
+                    id,
+                    bookingDate,
+                    ownerId,
+                    microchip,
+                    appointmentDate,
+                    priority,
+                    baseFee
+            );
 
             manager.addAppointment(appointment);
 
-            System.out.println("Appointment created successfully.");
+            System.out.println(
+                    ConsoleColors.success("Appointment created successfully.")
+            );
 
             displayAppointmentDetails(appointment);
 
         } catch (IllegalArgumentException e) {
-            prompts.displayError(e);
+            displayError(e);
         }
     }
 
+    // Gets all appointments and displays their details.
     private void viewAllAppointments() {
+        displaySectionTitle("Appointment Records");
 
-        System.out.println("\n--- Appointment Records ---");
-
-        ArrayList<Appointment> appointments = manager.getAllAppointments();
+        ArrayList<Appointment> appointments =
+                manager.getAllAppointments();
 
         if (appointments.isEmpty()) {
-            System.out.println("No appointments found.");
+            System.out.println(
+                    ConsoleColors.warning("No appointments found.")
+            );
             return;
         }
 
@@ -136,204 +174,337 @@ public class AppointmentMenu {
             displayAppointmentDetails(appointment);
         }
 
-        System.out.println("Total appointments: " + appointments.size());
+        System.out.println(
+                ConsoleColors.heading(
+                        "Total appointments: " + appointments.size()
+                )
+        );
     }
 
+    // Finds one appointment using its ID.
     private void searchAppointment() {
+        displaySectionTitle("Search Appointment");
 
-        System.out.println("\n--- Search Appointment ---");
-
-        String id = prompts.readInput("Enter appointment ID: ");
+        String id = prompts.readInput(
+                ConsoleColors.prompt("Enter appointment ID: ")
+        );
 
         if (!id.matches("a-[0-9]{10}")) {
-            System.out.println("Invalid appointment ID format. Use a- followed by 10 digits.");
+            System.out.println(
+                    ConsoleColors.error(
+                            "Invalid appointment ID format. "
+                                    + "Use a- followed by 10 digits."
+                    )
+            );
             return;
         }
 
         Appointment appointment = manager.findAppointmentById(id);
 
         if (appointment == null) {
-            System.out.println("Appointment not found.");
+            System.out.println(
+                    ConsoleColors.warning("Appointment not found.")
+            );
             return;
         }
 
         displayAppointmentDetails(appointment);
     }
 
+    // Displays all information stored for one appointment.
     private void displayAppointmentDetails(Appointment appointment) {
+        displayDivider();
 
-        System.out.println("--------------------------------");
-        System.out.println("Appointment ID: " + appointment.getId());
-        System.out.println("Booking date: " + appointment.getBookingDate());
-        System.out.println("Owner ID: " + appointment.getOwnerId());
-        System.out.println("Microchip: " + appointment.getMicrochipNumber());
-        System.out.println("Appointment date: " + appointment.getAppointmentDate());
-        System.out.println("Priority: " + appointment.getPriority());
-        System.out.println("Base fee: " + appointment.getBaseFee());
-        System.out.println("Final fee: " + appointment.getFee());
-        System.out.println("Status: " + appointment.getStatus());
-        System.out.println("Documents: " + appointment.getDocuments());
+        displayDetail("Appointment ID", appointment.getId());
+        displayDetail("Booking date", appointment.getBookingDate().toString());
+        displayDetail("Owner ID", appointment.getOwnerId());
+        displayDetail("Microchip", appointment.getMicrochipNumber());
+        displayDetail(
+                "Appointment date",
+                appointment.getAppointmentDate().toString()
+        );
+
+        displayDetail(
+                "Priority",
+                appointment.getPriority()
+        );
+
+        displayDetail(
+                "Base fee",
+                String.format("%.2f", appointment.getBaseFee())
+        );
+
+        System.out.println(
+                ConsoleColors.title(
+                        "Final fee: "
+                                + String.format("%.2f", appointment.getFee())
+                )
+        );
+
+        displayDetail("Status", appointment.getStatus());
+        displayDetail("Documents", appointment.getDocuments().toString());
     }
 
+    // Prints one appointment detail with a consistent layout.
+    private void displayDetail(String label, String value) {
+        System.out.println(
+                ConsoleColors.description(label + ": ")
+                        + ConsoleColors.WHITE + value
+                        + "\u001B[0m"
+        );
+    }
+
+    // Adds a PDF document filename to an existing appointment.
     private void addAppointmentDocument() {
-
         try {
-            System.out.println("\n--- Add PDF Document ---");
+            displaySectionTitle("Add PDF Document");
 
-            String id = prompts.readInput("Enter appointment ID: ");
+            String id = prompts.readInput(
+                    ConsoleColors.prompt("Enter appointment ID: ")
+            );
 
             Appointment appointment = manager.findAppointmentById(id);
 
             if (appointment == null) {
-                System.out.println("Appointment not found.");
+                System.out.println(
+                        ConsoleColors.warning("Appointment not found.")
+                );
                 return;
             }
 
-            String documentName = prompts.readInput("Enter document name (e.g. BloodTest.pdf): ");
+            String documentName = prompts.readInput(
+                    ConsoleColors.prompt(
+                            "Enter document name (e.g. BloodTest.pdf): "
+                    )
+            );
 
-            String filename = id + "_" + appointment.getMicrochipNumber() + "_" + documentName;
+            String filename = id + "_"
+                    + appointment.getMicrochipNumber()
+                    + "_" + documentName;
 
             manager.addAppointmentDocument(id, filename);
 
-            System.out.println("Document added successfully.");
-            System.out.println("Saved filename: " + filename);
+            System.out.println(
+                    ConsoleColors.success("Document added successfully.")
+            );
+
+            displayDetail("Saved filename", filename);
 
         } catch (IllegalArgumentException e) {
-            prompts.displayError(e);
+            displayError(e);
         }
     }
 
+    // Moves an appointment to its next allowed status.
     private void updateAppointmentStatus() {
-
         try {
-            System.out.println("\n--- Update Appointment Status ---");
+            displaySectionTitle("Update Appointment Status");
 
-            String id = prompts.readInput("Enter appointment ID: ");
+            String id = prompts.readInput(
+                    ConsoleColors.prompt("Enter appointment ID: ")
+            );
 
             Appointment appointment = manager.findAppointmentById(id);
 
             if (appointment == null) {
-                System.out.println("Appointment not found.");
+                System.out.println(
+                        ConsoleColors.warning("Appointment not found.")
+                );
                 return;
             }
 
-            System.out.println("Current status: " + appointment.getStatus());
+            System.out.println(
+                    ConsoleColors.description("Current status: ")
+                            + ConsoleColors.heading(appointment.getStatus())
+            );
 
             String newStatus;
 
             if ("Scheduled".equals(appointment.getStatus())) {
-                System.out.println("1. InTreatment");
-                String choice = prompts.readInput("Select new status: ");
+                System.out.println(
+                        ConsoleColors.option("1.", "InTreatment")
+                );
+
+                String choice = prompts.readInput(
+                        ConsoleColors.prompt("Select new status: ")
+                );
 
                 if (!"1".equals(choice)) {
-                    System.out.println("Invalid status choice. Select 1.");
+                    System.out.println(
+                            ConsoleColors.error(
+                                    "Invalid status choice. Select 1."
+                            )
+                    );
                     return;
                 }
+
                 newStatus = "InTreatment";
 
             } else if ("InTreatment".equals(appointment.getStatus())) {
-                System.out.println("1. Discharged");
-                String choice = prompts.readInput("Select new status: ");
+                System.out.println(
+                        ConsoleColors.option("1.", "Discharged")
+                );
+
+                String choice = prompts.readInput(
+                        ConsoleColors.prompt("Select new status: ")
+                );
 
                 if (!"1".equals(choice)) {
-                    System.out.println("Invalid status choice. Select 1.");
+                    System.out.println(
+                            ConsoleColors.error(
+                                    "Invalid status choice. Select 1."
+                            )
+                    );
                     return;
                 }
+
                 newStatus = "Discharged";
 
             } else {
-                System.out.println("Appointment is already discharged. No further status update is allowed.");
+                System.out.println(
+                        ConsoleColors.warning(
+                                "Appointment is already discharged. "
+                                        + "No further status update is allowed."
+                        )
+                );
                 return;
             }
 
             manager.updateAppointmentStatus(id, newStatus);
 
-            System.out.println("Appointment status updated successfully.");
+            System.out.println(
+                    ConsoleColors.success(
+                            "Appointment status updated successfully."
+                    )
+            );
 
-            System.out.println("New status: " + appointment.getStatus());
+            displayDetail("New status", appointment.getStatus());
 
         } catch (IllegalArgumentException e) {
-            prompts.displayError(e);
+            displayError(e);
         }
     }
 
+    // Upgrades the appointment priority and shows the updated fee.
     private void upgradeAppointmentPriority() {
-
         try {
-            System.out.println("\n--- Upgrade Appointment Priority ---");
+            displaySectionTitle("Upgrade Appointment Priority");
 
-            String id = prompts.readInput("Enter appointment ID: ");
+            String id = prompts.readInput(
+                    ConsoleColors.prompt("Enter appointment ID: ")
+            );
 
             Appointment appointment = manager.findAppointmentById(id);
 
             if (appointment == null) {
-                System.out.println("Appointment not found.");
+                System.out.println(
+                        ConsoleColors.warning("Appointment not found.")
+                );
                 return;
             }
 
-            System.out.println("Current priority: " + appointment.getPriority());
+            displayDetail("Current priority", appointment.getPriority());
 
-            System.out.println("Current fee: " + appointment.getFee());
-            System.out.println("1. Urgent");
-            System.out.println("2. Emergency");
+            System.out.println(
+                    ConsoleColors.description("Current fee: ")
+                            + ConsoleColors.title(
+                            String.format("%.2f", appointment.getFee())
+                    )
+            );
 
-            String choice = prompts.readInput("Select new priority: ");
+            System.out.println(
+                    ConsoleColors.option("1.", "Urgent")
+            );
+
+            System.out.println(
+                    ConsoleColors.option("2.", "Emergency")
+            );
+
+            String choice = prompts.readInput(
+                    ConsoleColors.prompt("Select new priority: ")
+            );
 
             String newPriority;
 
             switch (choice) {
-
-                case "1":
-                    newPriority = "Urgent";
-                    break;
-
-                case "2":
-                    newPriority = "Emergency";
-                    break;
-
-                default:
-                    System.out.println("Invalid priority choice.");
+                case "1" -> newPriority = "Urgent";
+                case "2" -> newPriority = "Emergency";
+                default -> {
+                    System.out.println(
+                            ConsoleColors.error("Invalid priority choice.")
+                    );
                     return;
+                }
             }
 
             manager.upgradeAppointmentPriority(id, newPriority);
 
-            System.out.println("Priority upgraded successfully.");
-            System.out.println("New priority: " + appointment.getPriority());
-            System.out.println("Updated fee: " + appointment.getFee());
+            System.out.println(
+                    ConsoleColors.success("Priority upgraded successfully.")
+            );
+
+            displayDetail("New priority", appointment.getPriority());
+
+            System.out.println(
+                    ConsoleColors.title(
+                            "Updated fee: "
+                                    + String.format("%.2f", appointment.getFee())
+                    )
+            );
 
         } catch (IllegalArgumentException e) {
-            prompts.displayError(e);
+            displayError(e);
         }
     }
 
+    // Deletes an appointment after the user confirms the action.
     private void deleteAppointment() {
-
         try {
-            System.out.println("\n--- Delete Appointment ---");
+            displaySectionTitle("Delete Appointment");
 
-            String id = prompts.readInput("Enter appointment ID: ");
+            String id = prompts.readInput(
+                    ConsoleColors.prompt("Enter appointment ID: ")
+            );
 
             Appointment appointment = manager.findAppointmentById(id);
 
             if (appointment == null) {
-                System.out.println("Appointment not found.");
+                System.out.println(
+                        ConsoleColors.warning("Appointment not found.")
+                );
                 return;
             }
 
-            System.out.println("Appointment status: " + appointment.getStatus());
+            displayDetail("Appointment status", appointment.getStatus());
 
             if (!prompts.confirmDeletion()) {
-                System.out.println("Deletion cancelled.");
+                System.out.println(
+                        ConsoleColors.warning("Deletion cancelled.")
+                );
                 return;
             }
 
             manager.deleteAppointment(id);
 
-            System.out.println("Appointment deleted successfully.");
+            System.out.println(
+                    ConsoleColors.success("Appointment deleted successfully.")
+            );
 
         } catch (IllegalArgumentException e) {
-            prompts.displayError(e);
+            displayError(e);
         }
+    }
+
+    // Displays a coloured heading before each appointment action.
+    private void displaySectionTitle(String title) {
+        System.out.println();
+        System.out.println(ConsoleColors.heading("--- " + title + " ---"));
+    }
+
+    // Displays an error returned by the manager or input validation.
+    private void displayError(IllegalArgumentException e) {
+        System.out.println(
+                ConsoleColors.error("Error: " + e.getMessage())
+        );
     }
 }

@@ -1,7 +1,7 @@
 package petcare.ui;
 
 /**
- * Shared console input and feedback helpers.
+ * Handles common input and messages used by the console menus.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
@@ -11,6 +11,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 
 final class ConsolePrompts {
+
     private final Scanner scanner;
     private boolean endOfInput;
 
@@ -18,24 +19,31 @@ final class ConsolePrompts {
         if (scanner == null) {
             throw new IllegalArgumentException("Scanner cannot be null.");
         }
+
         this.scanner = scanner;
     }
 
+    // Reads a line from the user and removes extra spaces.
     String readInput(String prompt) {
         System.out.print(prompt);
+
         if (!scanner.hasNextLine()) {
             endOfInput = true;
             return "";
         }
+
         return scanner.nextLine().trim();
     }
 
+    // Checks whether there is no more input to read.
     boolean isEndOfInput() {
         return endOfInput;
     }
 
+    // Reads a date and reports an error if the format is incorrect.
     LocalDateTime readDate(String prompt) {
         String value = readInput(prompt);
+
         try {
             return LocalDateTime.parse(value);
         } catch (DateTimeParseException e) {
@@ -45,16 +53,23 @@ final class ConsolePrompts {
         }
     }
 
+    // Reads the base fee and only accepts a positive number.
     double readPositiveFee() {
-        String value = readInput("Enter base fee: ");
+        String value = readInput(
+                ConsoleColors.prompt("Enter base fee: ")
+        );
+
         try {
             double fee = Double.parseDouble(value);
+
             if (!Double.isFinite(fee) || fee <= 0) {
                 throw new IllegalArgumentException(
                         "Base fee must be a positive finite number."
                 );
             }
+
             return fee;
+
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(
                     "Base fee must be a valid number."
@@ -62,24 +77,44 @@ final class ConsolePrompts {
         }
     }
 
+    // Asks the user to confirm before deleting a record.
     boolean confirmDeletion() {
         while (true) {
-            String answer = readInput("Confirm deletion? (Y/N): ");
-            if (answer.equalsIgnoreCase("Y")) return true;
-            if (answer.equalsIgnoreCase("N")) return false;
-            System.out.println("Please enter Y or N.");
+            String answer = readInput(
+                    ConsoleColors.prompt("Confirm deletion? (Y/N): ")
+            );
+
+            if (answer.equalsIgnoreCase("Y")) {
+                return true;
+            }
+
+            if (answer.equalsIgnoreCase("N")) {
+                return false;
+            }
+
+            System.out.println(
+                    ConsoleColors.warning("Please enter Y or N.")
+            );
         }
     }
 
+    // Keeps asking until the user enters non-empty text.
     String readNonBlankText(String prompt, String fieldName) {
         while (true) {
             String value = readInput(prompt);
+
             if (value.isBlank()) {
-                System.out.println("Error: " + fieldName + " cannot be empty.");
+                System.out.println(
+                        ConsoleColors.error(
+                                fieldName + " cannot be empty."
+                        )
+                );
             } else if (value.contains("|") || value.contains("\n")
                     || value.contains("\r")) {
                 System.out.println(
-                        "Error: " + fieldName + " contains invalid characters."
+                        ConsoleColors.error(
+                                fieldName + " contains invalid characters."
+                        )
                 );
             } else {
                 return value;
@@ -87,24 +122,34 @@ final class ConsolePrompts {
         }
     }
 
+    // Keeps asking until the user enters a valid date.
     LocalDateTime readDateWithRetry(String prompt) {
         while (true) {
             String value = readInput(prompt);
+
             try {
                 return LocalDateTime.parse(value);
             } catch (DateTimeParseException e) {
                 System.out.println(
-                        "Error: Invalid date format. Use yyyy-MM-ddTHH:mm."
+                        ConsoleColors.error(
+                                "Invalid date format. Use yyyy-MM-ddTHH:mm."
+                        )
                 );
             }
         }
     }
 
+    // Shows a message when the menu choice is not valid.
     void displayInvalidChoice() {
-        System.out.println("Invalid choice. Please try again.");
+        System.out.println(
+                ConsoleColors.error("Invalid choice. Please try again.")
+        );
     }
 
+    // Shows an error message returned by input checking or the manager.
     void displayError(IllegalArgumentException e) {
-        System.out.println("Error: " + e.getMessage());
+        System.out.println(
+                ConsoleColors.error("Error: " + e.getMessage())
+        );
     }
 }
