@@ -196,39 +196,6 @@ The application checks that a pet refers to an existing owner. An
 appointment must reference an existing owner and a pet registered to
 that owner.
 
-## 💾 File Storage
-
-PetCare uses three local text files:
-
-  -------------------------------------------------------------------------------------------------------------------
-  File                    Stored records          Record format
-  ----------------------- ----------------------- -------------------------------------------------------------------
-  `owners.txt`            Owner records           `id\|fullName\|phoneNumber`
-
-  `pets.txt`              Pet records             `microchipNumber\|name\|species\|ownerId\|wellnessPlanExpiryDate`
-
-  `appointments.txt`      Appointment records     Ten pipe-separated fields, including IDs, dates, priority,
-                                                  documents, fees and status
-  -------------------------------------------------------------------------------------------------------------------
-
-Implementation details:
-
--   Records are stored one per line.
--   Fields are separated by the pipe character (`|`).
--   Files use UTF-8 encoding.
--   Dates are stored in ISO-8601 format and parsed into `LocalDateTime`
-    objects.
--   Appointment document filenames are separated by semicolons (`;`); a
-    dash (`-`) represents no attached document filenames.
--   Each file handler is responsible for its own record type.
--   Invalid records and duplicate identifiers are rejected during
-    loading.
--   Current records are written back to their respective files when the
-    user selects **Save and Exit**.
-
-The project includes sample data to demonstrate file loading and the
-dashboard. Each supplied data file should contain at least 15 valid
-sample records, as required by the assignment.
 
 ## ▶️ Getting Started
 
@@ -257,10 +224,6 @@ javac -version
 7.  Run the `main()` method.
 
 The program loads the records before displaying the main menu.
-
-> **Important:** The application uses relative paths such as
-> `data/owners.txt`. Run the application with the project root as its
-> working directory so that the intended data files are used.
 
 ### Exit the application
 
