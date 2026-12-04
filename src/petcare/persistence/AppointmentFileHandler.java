@@ -159,15 +159,9 @@ public class AppointmentFileHandler {
                 baseFee
         );
 
-        if (DISCHARGED.equals(status)) {
-            validateHistoricalRelationships(
-                    pets, ownerId, microchipNumber, appointmentDate
-            );
-        } else {
-            validateActiveRelationships(
-                    owners, pets, ownerId, microchipNumber, appointmentDate
-            );
-        }
+        validateActiveRelationships(
+                owners, pets, ownerId, microchipNumber, appointmentDate
+        );
 
         validateSavedFee(savedFee, appointment.getFee());
         restoreDocuments(appointment, documentData);

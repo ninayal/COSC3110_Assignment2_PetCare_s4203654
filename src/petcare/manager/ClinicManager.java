@@ -304,19 +304,18 @@ public class ClinicManager {
      */
     public void restoreAppointment(Appointment appointment) {
         if (appointment == null) {
-            throw new IllegalArgumentException("Appointment cannot be null.");
+            throw new IllegalArgumentException(
+                    "Appointment cannot be null."
+            );
         }
 
         if (findAppointmentById(appointment.getId()) != null) {
-            throw new IllegalArgumentException("Appointment ID already exists.");
+            throw new IllegalArgumentException(
+                    "Appointment ID already exists."
+            );
         }
 
-        if (DISCHARGED.equals(appointment.getStatus())) {
-            validateHistoricalAppointment(appointment);
-
-        } else {
-            validateAppointmentRelationships(appointment);
-        }
+        validateAppointmentRelationships(appointment);
 
         appointments.add(appointment);
     }
