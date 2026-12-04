@@ -93,54 +93,6 @@ rounded to two decimal places.
 -   **Expired Plans:** Displays pets whose wellness plans have already
     expired separately.
 
-## 🖥️ Console Preview
-
-The application uses a numbered console menu so staff can navigate
-between the main management areas.
-
-```{=html}
-<!-- Save a screenshot of the final running application as:
-     docs/screenshots/main-menu.png -->
-```
-```{=html}
-<p align="center">
-```
-`<img src="docs/screenshots/main-menu.png" alt="PetCare main console menu" width="760">`{=html}
-```{=html}
-</p>
-```
-```{=html}
-<p align="center">
-```
-`<em>`{=html}Figure 1. PetCare main menu --- replace this image with a
-screenshot captured from the final application.`</em>`{=html}
-```{=html}
-</p>
-```
-You can add more screenshots as the final interface is verified.
-Suggested examples:
-
-  -----------------------------------------------------------------------
-  Screenshot                          What it demonstrates
-  ----------------------------------- -----------------------------------
-  `main-menu.png`                     Main menu and navigation options
-
-  `owner-directory.png`               Owner management workflow
-
-  `pet-records.png`                   Pet registration and owner
-                                      association
-
-  `appointment-menu.png`              Appointment management options
-
-  `clinic-dashboard.png`              Triage queue and wellness plan
-                                      alerts
-
-  `validation-example.png`            A rejected invalid input and the
-                                      displayed message
-  -----------------------------------------------------------------------
-
-Store screenshots in `docs/screenshots/`. Only include screenshots
-captured from the final version of the application.
 
 ## 🧩 Application Structure
 
@@ -181,8 +133,6 @@ PetCare/
 │           ├── ConsolePrompts.java
 │           └── ConsoleColors.java
 │
-├── docs/
-│   └── screenshots/
 │
 └── README.md
 ```
@@ -320,46 +270,6 @@ the current owner, pet and appointment records before terminating.
 Do not delete or replace the `data` folder if you need to retain the
 supplied sample records.
 
-## ✅ Validation and Data Integrity
-
-The application applies validation to protect the consistency of its
-records.
-
-  --------------------------------------------------------------------------------------
-  Record / field                      Validation rule
-  ----------------------------------- --------------------------------------------------
-  Owner ID                            `o-` followed by exactly 7 digits
-
-  Phone number                        Exactly 10 digits
-
-  Appointment ID                      `a-` followed by exactly 10 digits
-
-  Microchip number                    Exactly 10 digits
-
-  Pet owner reference                 Must refer to an existing owner
-
-  Appointment references              Owner and pet must exist, and the pet must belong
-                                      to that owner
-
-  Base fee                            Must be greater than zero
-
-  Appointment date                    Must not be before the booking date and must be
-                                      before the pet's wellness plan expiry
-
-  Emergency appointment               Appointment date must be on the same calendar day
-                                      as the booking date
-
-  Appointment priority                Must be exactly `Routine`, `Urgent` or `Emergency`
-
-  Document filename                   Must follow
-                                      `AppointmentId_MicrochipNumber_DocumentName.pdf`
-
-  Appointment status                  Can only move forward one step at a time
-  --------------------------------------------------------------------------------------
-
-The system also prevents duplicate owner IDs, appointment IDs and pet
-microchip numbers.
-
 ## 🧪 Example Workflows to Verify
 
 The following workflows can be used when checking the application:
@@ -379,46 +289,19 @@ The following workflows can be used when checking the application:
 7.  **Persistence:** Exit using Save and Exit, restart the application
     and check that the records remain available.
 
-## ⚠️ Scope and Limitations
-
-This version is limited to the requirements of the current assignment
-milestone.
-
--   The application uses local text files rather than a database.
--   It provides a console interface rather than a graphical user
-    interface.
--   Appointment documents are stored as filenames; the application does
-    not upload or manage the actual PDF files.
--   Wellness plan alerts are displayed on the dashboard when it is
-    opened; they are not automatic notifications.
--   The application does not provide user authentication or role-based
-    access control.
--   Record IDs are entered by staff and validated by the application
-    rather than generated automatically.
-
-These limitations are outside the current milestone's implementation
-scope.
 
 ## 📚 Course Information
 
   Item          Details
   ------------- ---------------------------------------------------
-  Course        COSC3110 / COSC3111 -- Java Programming
-  Project       Assignment 2 -- Java Console Application (Part 1)
+  Course        COSC3110 / COSC3111 - Java Programming
+  Project       Assignment 2 - Java Console Application (Part 1)
   Application   PetCare Management System
   Language      Java 17
   Storage       Local text files
   Student       Lam Thanh Yen Nhi
   Student ID    s4203654
 
-## 🔗 Repository
-
-**GitHub:** [PetCare Management
-System](https://github.com/ninayal/COSC3110_Assignment2_PetCare_s4203654)
-
-------------------------------------------------------------------------
-
-::: {align="center"}
 Made for the Java Programming assignment\
 **PetCare Management System** · 🐾
 :::
