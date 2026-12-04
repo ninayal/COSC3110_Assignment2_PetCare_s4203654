@@ -22,22 +22,18 @@ import java.util.Set;
  */
 public class AppointmentFileHandler {
 
-    private static final Path FILE_PATH = Path.of("data", "appointments.txt");
+    private static final Path FILE_PATH =
+            Path.of("data", "appointments.txt");
 
     private static final String SCHEDULED = "Scheduled";
     private static final String IN_TREATMENT = "InTreatment";
     private static final String DISCHARGED = "Discharged";
 
-    /**
-     * Loads appointment records from the local text file.
-     *
-     * @param owners existing owners
-     * @param pets   existing pets
-     * @return successfully loaded appointments
-     * @throws IOException if the file cannot be read or created
-     */
-    public ArrayList<Appointment> loadAppointments(List<Owner> owners, List<Pet> pets) throws IOException {
-
+    // Loads appointment records from the text file.
+    public ArrayList<Appointment> loadAppointments(
+            List<Owner> owners,
+            List<Pet> pets
+    ) throws IOException {
         validateInputLists(owners, pets);
 
         ArrayList<Appointment> appointments = new ArrayList<>();
@@ -49,12 +45,13 @@ public class AppointmentFileHandler {
             return appointments;
         }
 
-        List<String> lines = Files.readAllLines(FILE_PATH, StandardCharsets.UTF_8);
+        List<String> lines = Files.readAllLines(
+                FILE_PATH, StandardCharsets.UTF_8
+        );
 
         int lineNumber = 0;
 
         for (String line : lines) {
-
             lineNumber++;
 
             if (line.isBlank()) {
@@ -64,61 +61,70 @@ public class AppointmentFileHandler {
             String[] data = line.split("\\|", -1);
 
             if (data.length != 10) {
-                System.out.println("Invalid appointment data at line " + lineNumber);
+                System.out.println(
+                        "Invalid appointment data at line " + lineNumber
+                );
                 continue;
             }
 
             try {
-                Appointment appointment = parseAppointment(data, owners, pets);
+                Appointment appointment =
+                        parseAppointment(data, owners, pets);
 
                 if (!registeredIds.add(appointment.getId())) {
-                    System.out.println("Duplicate appointment ID at line " + lineNumber);
+                    System.out.println(
+                            "Duplicate appointment ID at line " + lineNumber
+                    );
                     continue;
                 }
 
                 appointments.add(appointment);
 
             } catch (RuntimeException e) {
-
-                System.out.println("Invalid appointment at line " + lineNumber + ": " + e.getMessage());
+                System.out.println(
+                        "Invalid appointment at line " + lineNumber
+                                + ": " + e.getMessage()
+                );
             }
         }
 
         return appointments;
     }
 
-    /**
-     * Checks the supplied owner and pet collections.
-     */
-    private void validateInputLists(List<Owner> owners, List<Pet> pets) {
-
+    // Checks that the owner and pet lists contain valid records.
+    private void validateInputLists(
+            List<Owner> owners,
+            List<Pet> pets
+    ) {
         if (owners == null || pets == null) {
-            throw new IllegalArgumentException("Owner and pet lists cannot be null.");
+            throw new IllegalArgumentException(
+                    "Owner and pet lists cannot be null."
+            );
         }
 
         for (Owner owner : owners) {
             if (owner == null) {
-                throw new IllegalArgumentException("Owner list cannot contain null records.");
+                throw new IllegalArgumentException(
+                        "Owner list cannot contain null records."
+                );
             }
         }
 
         for (Pet pet : pets) {
             if (pet == null) {
-                throw new IllegalArgumentException("Pet list cannot contain null records.");
+                throw new IllegalArgumentException(
+                        "Pet list cannot contain null records."
+                );
             }
         }
     }
 
-    /**
-     * Parses and validates one appointment record.
-     *
-     * @param data   appointment fields
-     * @param owners existing owners
-     * @param pets   existing pets
-     * @return validated appointment
-     */
-    private Appointment parseAppointment(String[] data, List<Owner> owners, List<Pet> pets) {
-
+    // Reads one appointment record and checks its details.
+    private Appointment parseAppointment(
+            String[] data,
+            List<Owner> owners,
+            List<Pet> pets
+    ) {
         String id = data[0].trim();
         String ownerId = data[2].trim();
         String microchipNumber = data[3].trim();
@@ -128,62 +134,82 @@ public class AppointmentFileHandler {
 
         validateStatus(status);
 
-        LocalDateTime bookingDate = LocalDateTime.parse(data[1].trim());
+        LocalDateTime bookingDate =
+                LocalDateTime.parse(data[1].trim());
 
-        LocalDateTime appointmentDate = LocalDateTime.parse(data[4].trim());
+        LocalDateTime appointmentDate =
+                LocalDateTime.parse(data[4].trim());
 
         double baseFee = Double.parseDouble(data[7].trim());
-
         double savedFee = Double.parseDouble(data[8].trim());
 
         if (!Double.isFinite(savedFee)) {
-            throw new IllegalArgumentException("Saved fee must be a finite number.");
+            throw new IllegalArgumentException(
+                    "Saved fee must be a finite number."
+            );
         }
 
-        Appointment appointment = new Appointment(id, bookingDate, ownerId, microchipNumber, appointmentDate, priority, baseFee);
+        Appointment appointment = new Appointment(
+                id,
+                bookingDate,
+                ownerId,
+                microchipNumber,
+                appointmentDate,
+                priority,
+                baseFee
+        );
 
         if (DISCHARGED.equals(status)) {
-            validateHistoricalRelationships(pets, ownerId, microchipNumber, appointmentDate);
+            validateHistoricalRelationships(
+                    pets, ownerId, microchipNumber, appointmentDate
+            );
         } else {
-            validateActiveRelationships(owners, pets, ownerId, microchipNumber, appointmentDate);
+            validateActiveRelationships(
+                    owners, pets, ownerId, microchipNumber, appointmentDate
+            );
         }
 
         validateSavedFee(savedFee, appointment.getFee());
-
         restoreDocuments(appointment, documentData);
-
         restoreStatus(appointment, status);
 
         return appointment;
     }
 
-    /**
-     * Validates relationships for active appointments.
-     */
-    private void validateActiveRelationships(List<Owner> owners, List<Pet> pets, String ownerId, String microchipNumber, LocalDateTime appointmentDate) {
-
+    // Checks the owner and pet for an active appointment.
+    private void validateActiveRelationships(
+            List<Owner> owners,
+            List<Pet> pets,
+            String ownerId,
+            String microchipNumber,
+            LocalDateTime appointmentDate
+    ) {
         Owner owner = findOwner(owners, ownerId);
 
         if (owner == null) {
-            throw new IllegalArgumentException("Appointment references a non-existent owner.");
+            throw new IllegalArgumentException(
+                    "Appointment references a non-existent owner."
+            );
         }
 
         Pet pet = findPet(pets, microchipNumber);
 
         if (pet == null) {
-            throw new IllegalArgumentException("Appointment references a non-existent pet.");
+            throw new IllegalArgumentException(
+                    "Appointment references a non-existent pet."
+            );
         }
 
         validatePetRelationship(pet, ownerId, appointmentDate);
     }
 
-    /**
-     * Validates historical discharged appointments.
-     * Historical records remain available even if their
-     * associated pet has subsequently been deleted.
-     */
-    private void validateHistoricalRelationships(List<Pet> pets, String ownerId, String microchipNumber, LocalDateTime appointmentDate) {
-
+    // Checks a discharged appointment using the available pet record.
+    private void validateHistoricalRelationships(
+            List<Pet> pets,
+            String ownerId,
+            String microchipNumber,
+            LocalDateTime appointmentDate
+    ) {
         Pet pet = findPet(pets, microchipNumber);
 
         if (pet == null) {
@@ -193,36 +219,44 @@ public class AppointmentFileHandler {
         validatePetRelationship(pet, ownerId, appointmentDate);
     }
 
-    /**
-     * Validates the relationship between a pet and an appointment.
-     */
-    private void validatePetRelationship(Pet pet, String ownerId, LocalDateTime appointmentDate) {
-
+    // Checks that the pet belongs to the owner and the appointment
+    // is before the wellness plan expiry date.
+    private void validatePetRelationship(
+            Pet pet,
+            String ownerId,
+            LocalDateTime appointmentDate
+    ) {
         if (!pet.getOwnerId().equals(ownerId)) {
-            throw new IllegalArgumentException("Pet does not belong to the specified owner.");
+            throw new IllegalArgumentException(
+                    "Pet does not belong to the specified owner."
+            );
         }
 
-        if (!appointmentDate.isBefore(pet.getWellnessPlanExpiryDate())) {
-
-            throw new IllegalArgumentException("Appointment must be before the wellness plan expiry date.");
+        if (!appointmentDate.isBefore(
+                pet.getWellnessPlanExpiryDate())) {
+            throw new IllegalArgumentException(
+                    "Appointment must be before the wellness plan expiry date."
+            );
         }
     }
 
-    /**
-     * Verifies that the saved fee matches the calculated fee.
-     */
-    private void validateSavedFee(double savedFee, double calculatedFee) {
-
+    // Checks that the saved fee matches the calculated fee.
+    private void validateSavedFee(
+            double savedFee,
+            double calculatedFee
+    ) {
         if (Math.abs(savedFee - calculatedFee) > 0.001) {
-            throw new IllegalArgumentException("Saved fee does not match the calculated fee.");
+            throw new IllegalArgumentException(
+                    "Saved fee does not match the calculated fee."
+            );
         }
     }
 
-    /**
-     * Restores attached PDF documents.
-     */
-    private void restoreDocuments(Appointment appointment, String documentData) {
-
+    // Restores the PDF documents attached to an appointment.
+    private void restoreDocuments(
+            Appointment appointment,
+            String documentData
+    ) {
         if (documentData.isEmpty() || documentData.equals("-")) {
             return;
         }
@@ -234,11 +268,8 @@ public class AppointmentFileHandler {
         }
     }
 
-    /**
-     * Restores the original appointment status.
-     */
+    // Restores the appointment's saved status.
     private void restoreStatus(Appointment appointment, String status) {
-
         if (SCHEDULED.equals(status)) {
             return;
         }
@@ -250,61 +281,76 @@ public class AppointmentFileHandler {
         }
     }
 
-    /**
-     * Validates an appointment status.
-     */
+    // Checks that the appointment status is valid.
     private void validateStatus(String status) {
-
-        if (!SCHEDULED.equals(status) && !IN_TREATMENT.equals(status) && !DISCHARGED.equals(status)) {
-
-            throw new IllegalArgumentException("Invalid appointment status.");
+        if (!SCHEDULED.equals(status)
+                && !IN_TREATMENT.equals(status)
+                && !DISCHARGED.equals(status)) {
+            throw new IllegalArgumentException(
+                    "Invalid appointment status."
+            );
         }
     }
 
-    /**
-     * Saves all appointment records to the local text file.
-     *
-     * @param appointments appointments to save
-     * @throws IOException if the file cannot be written
-     */
-    public void saveAppointments(List<Appointment> appointments) throws IOException {
-
+    // Saves all appointments to the text file.
+    public void saveAppointments(
+            List<Appointment> appointments
+    ) throws IOException {
         if (appointments == null) {
-            throw new IllegalArgumentException("Appointment list cannot be null.");
+            throw new IllegalArgumentException(
+                    "Appointment list cannot be null."
+            );
         }
 
         ArrayList<String> lines = new ArrayList<>();
         Set<String> registeredIds = new HashSet<>();
 
         for (Appointment appointment : appointments) {
-
             if (appointment == null) {
-                throw new IllegalArgumentException("Appointment cannot be null.");
+                throw new IllegalArgumentException(
+                        "Appointment cannot be null."
+                );
             }
 
             if (!registeredIds.add(appointment.getId())) {
-                throw new IllegalArgumentException("Duplicate appointment ID: " + appointment.getId());
+                throw new IllegalArgumentException(
+                        "Duplicate appointment ID: " + appointment.getId()
+                );
             }
 
-            String documents = appointment.getDocuments().isEmpty() ? "-" : String.join(";", appointment.getDocuments());
+            String documents = appointment.getDocuments().isEmpty()
+                    ? "-"
+                    : String.join(";", appointment.getDocuments());
 
-            String line = appointment.getId() + "|" + appointment.getBookingDate() + "|" + appointment.getOwnerId() + "|" + appointment.getMicrochipNumber() + "|" + appointment.getAppointmentDate() + "|" + appointment.getPriority() + "|" + documents + "|" + appointment.getBaseFee() + "|" + appointment.getFee() + "|" + appointment.getStatus();
+            String line = appointment.getId() + "|"
+                    + appointment.getBookingDate() + "|"
+                    + appointment.getOwnerId() + "|"
+                    + appointment.getMicrochipNumber() + "|"
+                    + appointment.getAppointmentDate() + "|"
+                    + appointment.getPriority() + "|"
+                    + documents + "|"
+                    + appointment.getBaseFee() + "|"
+                    + appointment.getFee() + "|"
+                    + appointment.getStatus();
 
             lines.add(line);
         }
 
         Files.createDirectories(FILE_PATH.getParent());
 
-        Files.write(FILE_PATH, lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+        Files.write(
+                FILE_PATH,
+                lines,
+                StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING,
+                StandardOpenOption.WRITE
+        );
     }
 
-    /**
-     * Finds an owner by ID.
-     */
+    // Finds an owner using their ID.
     private Owner findOwner(List<Owner> owners, String ownerId) {
-
         for (Owner owner : owners) {
-
             if (owner.getId().equals(ownerId)) {
                 return owner;
             }
@@ -313,13 +359,9 @@ public class AppointmentFileHandler {
         return null;
     }
 
-    /**
-     * Finds a pet by microchip number.
-     */
+    // Finds a pet using its microchip number.
     private Pet findPet(List<Pet> pets, String microchipNumber) {
-
         for (Pet pet : pets) {
-
             if (pet.getMicrochipNumber().equals(microchipNumber)) {
                 return pet;
             }
