@@ -1,4 +1,3 @@
-::: {align="center"}
 # 🐾 PetCare Management System
 
 ### A Java Console Application for Veterinary Clinic Management
