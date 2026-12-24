@@ -12,6 +12,7 @@ import petcare.repository.UserRepository;
 import petcare.service.AppointmentService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
+import petcare.service.PricingService;
 import petcare.service.ReportService;
 import petcare.ui.ConsoleMenu;
 
@@ -29,6 +30,8 @@ public class Main {
 
     public static void main(String[] args) {
         try {
+            PricingService pricing = new PricingService();
+
             // Load order: users and owners, pets, then appointments.
             UserRepository users = new UserRepository(new UserFileHandler());
 
@@ -43,13 +46,13 @@ public class Main {
                     new PetRepository(new PetFileHandler(), owners);
 
             AppointmentRepository appointments = new AppointmentRepository(
-                    new AppointmentFileHandler(), owners, pets.getAll());
+                    new AppointmentFileHandler(pricing), owners, pets.getAll());
 
-            OwnerService ownerService = new OwnerService(users, pets);
+            OwnerService ownerService = new OwnerService(users, pets, pricing);
             PetService petService =
                     new PetService(pets, appointments, ownerService);
             AppointmentService appointmentService = new AppointmentService(
-                    appointments, ownerService, petService);
+                    appointments, users, ownerService, petService, pricing);
             ReportService reportService =
                     new ReportService(appointments, pets);
 

@@ -3,6 +3,7 @@ package petcare.persistence;
 import petcare.model.Appointment;
 import petcare.model.Owner;
 import petcare.model.Pet;
+import petcare.service.PricingService;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +29,12 @@ public class AppointmentFileHandler {
     private static final String SCHEDULED = "Scheduled";
     private static final String IN_TREATMENT = "InTreatment";
     private static final String DISCHARGED = "Discharged";
+
+    private final PricingService pricing;
+
+    public AppointmentFileHandler(PricingService pricing) {
+        this.pricing = pricing;
+    }
 
     // Loads appointment records from the text file.
     public ArrayList<Appointment> loadAppointments(
@@ -60,7 +67,7 @@ public class AppointmentFileHandler {
 
             String[] data = line.split("\\|", -1);
 
-            if (data.length != 10) {
+            if (data.length != 11) {
                 System.out.println(
                         "Invalid appointment data at line " + lineNumber
                 );
@@ -120,129 +127,81 @@ public class AppointmentFileHandler {
     }
 
     // Reads one appointment record and checks its details.
+    // id|booking|owner|microchip|vet|date|priority|documents|base|fee|status
     private Appointment parseAppointment(
             String[] data,
             List<Owner> owners,
             List<Pet> pets
     ) {
-        String id = data[0].trim();
         String ownerId = data[2].trim();
         String microchipNumber = data[3].trim();
-        String priority = data[5].trim();
-        String documentData = data[6].trim();
-        String status = data[9].trim();
+        String priority = data[6].trim();
+        String status = data[10].trim();
 
         validateStatus(status);
 
-        LocalDateTime bookingDate =
-                LocalDateTime.parse(data[1].trim());
-
         LocalDateTime appointmentDate =
-                LocalDateTime.parse(data[4].trim());
-
-        double baseFee = Double.parseDouble(data[7].trim());
-        double savedFee = Double.parseDouble(data[8].trim());
-
-        if (!Double.isFinite(savedFee)) {
-            throw new IllegalArgumentException(
-                    "Saved fee must be a finite number."
-            );
-        }
+                LocalDateTime.parse(data[5].trim());
+        double baseFee = Double.parseDouble(data[8].trim());
+        double savedFee = Double.parseDouble(data[9].trim());
+        boolean discharged = DISCHARGED.equals(status);
 
         Appointment appointment = new Appointment(
-                id,
-                bookingDate,
+                data[0].trim(),
+                LocalDateTime.parse(data[1].trim()),
                 ownerId,
                 microchipNumber,
+                data[4].trim(),
                 appointmentDate,
                 priority,
-                baseFee
+                baseFee,
+                pricing.getPriorityFee(baseFee, priority)
         );
 
-        validateActiveRelationships(
-                owners, pets, ownerId, microchipNumber, appointmentDate
-        );
+        validateRelationships(owners, pets, ownerId, microchipNumber,
+                appointmentDate, discharged);
 
-        validateSavedFee(savedFee, appointment.getFee());
-        restoreDocuments(appointment, documentData);
-        restoreStatus(appointment, status);
+        if (!pricing.isValidFee(savedFee, baseFee, priority, discharged)) {
+            throw new IllegalArgumentException(
+                    "Saved fee does not match the pricing rules.");
+        }
+
+        restoreDocuments(appointment, data[7].trim());
+        restoreStatus(appointment, status, savedFee);
 
         return appointment;
     }
 
-    // Checks the owner and pet for an active appointment.
-    private void validateActiveRelationships(
+    // Past visits are kept even if the wellness plan date changed later.
+    private void validateRelationships(
             List<Owner> owners,
             List<Pet> pets,
             String ownerId,
             String microchipNumber,
-            LocalDateTime appointmentDate
+            LocalDateTime appointmentDate,
+            boolean discharged
     ) {
-        Owner owner = findOwner(owners, ownerId);
-
-        if (owner == null) {
+        if (findOwner(owners, ownerId) == null) {
             throw new IllegalArgumentException(
-                    "Appointment references a non-existent owner."
-            );
+                    "Appointment references a non-existent owner.");
         }
 
         Pet pet = findPet(pets, microchipNumber);
 
         if (pet == null) {
             throw new IllegalArgumentException(
-                    "Appointment references a non-existent pet."
-            );
+                    "Appointment references a non-existent pet.");
         }
 
-        validatePetRelationship(pet, ownerId, appointmentDate);
-    }
-
-    // Checks a discharged appointment using the available pet record.
-    private void validateHistoricalRelationships(
-            List<Pet> pets,
-            String ownerId,
-            String microchipNumber,
-            LocalDateTime appointmentDate
-    ) {
-        Pet pet = findPet(pets, microchipNumber);
-
-        if (pet == null) {
-            return;
-        }
-
-        validatePetRelationship(pet, ownerId, appointmentDate);
-    }
-
-    // Checks that the pet belongs to the owner and the appointment
-    // is before the wellness plan expiry date.
-    private void validatePetRelationship(
-            Pet pet,
-            String ownerId,
-            LocalDateTime appointmentDate
-    ) {
         if (!pet.getOwnerId().equals(ownerId)) {
             throw new IllegalArgumentException(
-                    "Pet does not belong to the specified owner."
-            );
+                    "Pet does not belong to the specified owner.");
         }
 
-        if (!appointmentDate.isBefore(
+        if (!discharged && !appointmentDate.isBefore(
                 pet.getWellnessPlanExpiryDate())) {
             throw new IllegalArgumentException(
-                    "Appointment must be before the wellness plan expiry date."
-            );
-        }
-    }
-
-    // Checks that the saved fee matches the calculated fee.
-    private void validateSavedFee(
-            double savedFee,
-            double calculatedFee
-    ) {
-        if (Math.abs(savedFee - calculatedFee) > 0.001) {
-            throw new IllegalArgumentException(
-                    "Saved fee does not match the calculated fee."
-            );
+                    "Appointment must be before the wellness plan expiry date.");
         }
     }
 
@@ -263,15 +222,16 @@ public class AppointmentFileHandler {
     }
 
     // Restores the appointment's saved status.
-    private void restoreStatus(Appointment appointment, String status) {
+    private void restoreStatus(
+            Appointment appointment, String status, double savedFee) {
         if (SCHEDULED.equals(status)) {
             return;
         }
 
-        appointment.updateStatus(IN_TREATMENT);
+        appointment.startTreatment();
 
         if (DISCHARGED.equals(status)) {
-            appointment.updateStatus(DISCHARGED);
+            appointment.discharge(savedFee);
         }
     }
 
@@ -320,6 +280,7 @@ public class AppointmentFileHandler {
                     + appointment.getBookingDate() + "|"
                     + appointment.getOwnerId() + "|"
                     + appointment.getMicrochipNumber() + "|"
+                    + appointment.getAssignedVetId() + "|"
                     + appointment.getAppointmentDate() + "|"
                     + appointment.getPriority() + "|"
                     + documents + "|"

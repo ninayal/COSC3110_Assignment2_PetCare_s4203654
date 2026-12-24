@@ -3,6 +3,7 @@ package petcare.service;
 import petcare.exception.DuplicateEntityException;
 import petcare.exception.EntityConstraintException;
 import petcare.exception.EntityNotFoundException;
+import petcare.exception.InvalidInputException;
 import petcare.model.Appointment;
 import petcare.model.Owner;
 import petcare.model.Pet;
@@ -66,7 +67,7 @@ public class PetService {
         Pet pet = requirePet(microchipNumber);
 
         if (expiryDate == null) {
-            throw new IllegalArgumentException("Expiry date is required.");
+            throw new InvalidInputException("Expiry date is required.");
         }
 
         for (Appointment appointment : openAppointments(microchipNumber)) {

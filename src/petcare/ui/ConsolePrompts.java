@@ -6,6 +6,8 @@ package petcare.ui;
  * @author Lam Thanh Yen Nhi - s4203654
  */
 
+import petcare.exception.InvalidInputException;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Scanner;
@@ -47,7 +49,7 @@ final class ConsolePrompts {
         try {
             return LocalDateTime.parse(value);
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Invalid date format. Use yyyy-MM-ddTHH:mm."
             );
         }
@@ -63,7 +65,7 @@ final class ConsolePrompts {
             double fee = Double.parseDouble(value);
 
             if (!Double.isFinite(fee) || fee <= 0) {
-                throw new IllegalArgumentException(
+                throw new InvalidInputException(
                         "Base fee must be a positive finite number."
                 );
             }
@@ -71,7 +73,7 @@ final class ConsolePrompts {
             return fee;
 
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Base fee must be a valid number."
             );
         }

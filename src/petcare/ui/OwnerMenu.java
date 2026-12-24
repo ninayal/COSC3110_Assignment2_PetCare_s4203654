@@ -177,6 +177,10 @@ public class OwnerMenu {
         displayDetail("Pets", String.valueOf(owner.getPets().stream()
                 .filter(Pet::isActive).count()));
         displayDetail(
+                "Loyalty tier",
+                ownerService.getLoyaltyTier(owner).name()
+        );
+        displayDetail(
                 "Total discharged spending (VND)",
                 String.format("%.2f", owner.getTotalDischargedSpending())
         );

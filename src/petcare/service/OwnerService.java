@@ -21,10 +21,16 @@ public class OwnerService {
 
     private final UserManageable users;
     private final PetManageable pets;
+    private final PricingService pricing;
 
-    public OwnerService(UserManageable users, PetManageable pets) {
+    public OwnerService(
+            UserManageable users,
+            PetManageable pets,
+            PricingService pricing
+    ) {
         this.users = users;
         this.pets = pets;
+        this.pricing = pricing;
     }
 
     // Returns active owners only.
@@ -69,6 +75,10 @@ public class OwnerService {
                 owner.addPet(pet);
             }
         }
+    }
+
+    public LoyaltyTier getLoyaltyTier(Owner owner) {
+        return pricing.getTier(owner.getTotalDischargedSpending());
     }
 
     public void addOwner(Owner owner) {

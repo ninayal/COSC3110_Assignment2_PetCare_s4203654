@@ -8,6 +8,7 @@ package petcare.ui;
 
 import petcare.exception.PetCareException;
 import petcare.model.Appointment;
+import petcare.model.Veterinarian;
 import petcare.service.AppointmentService;
 
 import java.time.LocalDateTime;
@@ -106,6 +107,12 @@ public class AppointmentMenu {
                     ConsoleColors.prompt("Enter pet microchip number: ")
             );
 
+            displayVeterinarians();
+
+            String vetId = prompts.readInput(
+                    ConsoleColors.prompt("Enter veterinarian staff ID: ")
+            );
+
             LocalDateTime appointmentDate = prompts.readDate(
                     ConsoleColors.prompt(
                             "Enter appointment date (yyyy-MM-ddTHH:mm): "
@@ -124,19 +131,9 @@ public class AppointmentMenu {
 
             double baseFee = prompts.readPositiveFee();
 
-            LocalDateTime bookingDate = LocalDateTime.now();
-
-            Appointment appointment = new Appointment(
-                    id,
-                    bookingDate,
-                    ownerId,
-                    microchip,
-                    appointmentDate,
-                    priority,
-                    baseFee
-            );
-
-            appointmentService.addAppointment(appointment);
+            Appointment appointment = appointmentService.bookAppointment(
+                    id, ownerId, microchip, vetId, appointmentDate,
+                    priority, baseFee);
 
             System.out.println(
                     ConsoleColors.success("Appointment created successfully.")
@@ -146,6 +143,13 @@ public class AppointmentMenu {
 
         } catch (IllegalArgumentException | PetCareException e) {
             displayError(e);
+        }
+    }
+
+    // Lists the veterinarians who can be assigned.
+    private void displayVeterinarians() {
+        for (Veterinarian vet : appointmentService.getActiveVeterinarians()) {
+            displayDetail(vet.getStaffId(), vet.getFullName());
         }
     }
 
@@ -212,6 +216,7 @@ public class AppointmentMenu {
         displayDetail("Booking date", appointment.getBookingDate().toString());
         displayDetail("Owner ID", appointment.getOwnerId());
         displayDetail("Microchip", appointment.getMicrochipNumber());
+        displayDetail("Veterinarian", appointment.getAssignedVetId());
         displayDetail(
                 "Appointment date",
                 appointment.getAppointmentDate().toString()
@@ -229,7 +234,7 @@ public class AppointmentMenu {
 
         System.out.println(
                 ConsoleColors.title(
-                        "Final fee: "
+                        "Fee: "
                                 + String.format("%.2f", appointment.getFee())
                 )
         );
@@ -255,14 +260,8 @@ public class AppointmentMenu {
                     ConsoleColors.prompt("Enter appointment ID: ")
             );
 
-            Appointment appointment = appointmentService.findAppointmentById(id);
-
-            if (appointment == null) {
-                System.out.println(
-                        ConsoleColors.warning("Appointment not found.")
-                );
-                return;
-            }
+            Appointment appointment =
+                    appointmentService.requireAppointment(id);
 
             String documentName = prompts.readInput(
                     ConsoleColors.prompt(
@@ -287,7 +286,7 @@ public class AppointmentMenu {
         }
     }
 
-    // Moves an appointment to its next allowed status.
+    // Changes the status. The service rejects moves that are not allowed.
     private void updateAppointmentStatus() {
         try {
             displaySectionTitle("Update Appointment Status");
@@ -296,70 +295,31 @@ public class AppointmentMenu {
                     ConsoleColors.prompt("Enter appointment ID: ")
             );
 
-            Appointment appointment = appointmentService.findAppointmentById(id);
+            Appointment appointment =
+                    appointmentService.requireAppointment(id);
 
-            if (appointment == null) {
-                System.out.println(
-                        ConsoleColors.warning("Appointment not found.")
-                );
-                return;
-            }
+            displayDetail("Current status", appointment.getStatus());
 
-            System.out.println(
-                    ConsoleColors.description("Current status: ")
-                            + ConsoleColors.heading(appointment.getStatus())
+            System.out.println(ConsoleColors.option("1.", "Scheduled"));
+            System.out.println(ConsoleColors.option("2.", "InTreatment"));
+            System.out.println(ConsoleColors.option("3.", "Discharged"));
+
+            String choice = prompts.readInput(
+                    ConsoleColors.prompt("Select new status: ")
             );
 
             String newStatus;
 
-            if ("Scheduled".equals(appointment.getStatus())) {
-                System.out.println(
-                        ConsoleColors.option("1.", "InTreatment")
-                );
-
-                String choice = prompts.readInput(
-                        ConsoleColors.prompt("Select new status: ")
-                );
-
-                if (!"1".equals(choice)) {
+            switch (choice) {
+                case "1" -> newStatus = "Scheduled";
+                case "2" -> newStatus = "InTreatment";
+                case "3" -> newStatus = "Discharged";
+                default -> {
                     System.out.println(
-                            ConsoleColors.error(
-                                    "Invalid status choice. Select 1."
-                            )
+                            ConsoleColors.error("Invalid status choice.")
                     );
                     return;
                 }
-
-                newStatus = "InTreatment";
-
-            } else if ("InTreatment".equals(appointment.getStatus())) {
-                System.out.println(
-                        ConsoleColors.option("1.", "Discharged")
-                );
-
-                String choice = prompts.readInput(
-                        ConsoleColors.prompt("Select new status: ")
-                );
-
-                if (!"1".equals(choice)) {
-                    System.out.println(
-                            ConsoleColors.error(
-                                    "Invalid status choice. Select 1."
-                            )
-                    );
-                    return;
-                }
-
-                newStatus = "Discharged";
-
-            } else {
-                System.out.println(
-                        ConsoleColors.warning(
-                                "Appointment is already discharged. "
-                                        + "No further status update is allowed."
-                        )
-                );
-                return;
             }
 
             appointmentService.updateAppointmentStatus(id, newStatus);
@@ -371,6 +331,7 @@ public class AppointmentMenu {
             );
 
             displayDetail("New status", appointment.getStatus());
+            displayDetail("Fee", String.format("%.2f", appointment.getFee()));
 
         } catch (IllegalArgumentException | PetCareException e) {
             displayError(e);
@@ -386,14 +347,8 @@ public class AppointmentMenu {
                     ConsoleColors.prompt("Enter appointment ID: ")
             );
 
-            Appointment appointment = appointmentService.findAppointmentById(id);
-
-            if (appointment == null) {
-                System.out.println(
-                        ConsoleColors.warning("Appointment not found.")
-                );
-                return;
-            }
+            Appointment appointment =
+                    appointmentService.requireAppointment(id);
 
             displayDetail("Current priority", appointment.getPriority());
 
@@ -404,13 +359,9 @@ public class AppointmentMenu {
                     )
             );
 
-            System.out.println(
-                    ConsoleColors.option("1.", "Urgent")
-            );
-
-            System.out.println(
-                    ConsoleColors.option("2.", "Emergency")
-            );
+            System.out.println(ConsoleColors.option("1.", "Routine"));
+            System.out.println(ConsoleColors.option("2.", "Urgent"));
+            System.out.println(ConsoleColors.option("3.", "Emergency"));
 
             String choice = prompts.readInput(
                     ConsoleColors.prompt("Select new priority: ")
@@ -419,8 +370,9 @@ public class AppointmentMenu {
             String newPriority;
 
             switch (choice) {
-                case "1" -> newPriority = "Urgent";
-                case "2" -> newPriority = "Emergency";
+                case "1" -> newPriority = "Routine";
+                case "2" -> newPriority = "Urgent";
+                case "3" -> newPriority = "Emergency";
                 default -> {
                     System.out.println(
                             ConsoleColors.error("Invalid priority choice.")
