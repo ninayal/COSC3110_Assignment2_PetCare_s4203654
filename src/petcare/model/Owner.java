@@ -64,10 +64,6 @@ public class Owner extends User {
         pets.add(pet);
     }
 
-    public void removePet(Pet pet) {
-        pets.remove(pet);
-    }
-
     public double getTotalDischargedSpending() {
         return totalDischargedSpending;
     }

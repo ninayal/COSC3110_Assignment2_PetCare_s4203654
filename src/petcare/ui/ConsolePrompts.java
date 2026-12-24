@@ -81,7 +81,7 @@ final class ConsolePrompts {
     boolean confirmDeletion() {
         while (true) {
             String answer = readInput(
-                    ConsoleColors.prompt("Confirm deletion? (Y/N): ")
+                    ConsoleColors.prompt("Confirm deactivation? (Y/N): ")
             );
 
             if (answer.equalsIgnoreCase("Y")) {

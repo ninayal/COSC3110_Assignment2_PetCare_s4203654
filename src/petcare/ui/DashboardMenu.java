@@ -6,11 +6,11 @@ package petcare.ui;
  * @author Lam Thanh Yen Nhi - s4203654
  */
 
-import petcare.manager.ClinicManager;
 import petcare.model.Appointment;
 import petcare.model.Pet;
+import petcare.service.ReportService;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class DashboardMenu {
@@ -18,16 +18,10 @@ public class DashboardMenu {
     private static final String DIVIDER =
             "------------------------------------------------";
 
-    private final ClinicManager manager;
+    private final ReportService reportService;
 
-    public DashboardMenu(ClinicManager manager, Scanner scanner) {
-        if (manager == null || scanner == null) {
-            throw new IllegalArgumentException(
-                    "Manager and scanner cannot be null."
-            );
-        }
-
-        this.manager = manager;
+    public DashboardMenu(ReportService reportService, Scanner scanner) {
+        this.reportService = reportService;
     }
 
     // Displays the dashboard sections.
@@ -59,7 +53,7 @@ public class DashboardMenu {
         );
         displayDivider();
 
-        ArrayList<Appointment> queue = manager.getTriageQueue();
+        List<Appointment> queue = reportService.getTriageQueue();
 
         if (queue.isEmpty()) {
             System.out.println(
@@ -122,8 +116,8 @@ public class DashboardMenu {
         );
         displayDivider();
 
-        ArrayList<Pet> upcomingAlerts =
-                manager.getUpcomingWellnessPlanAlerts();
+        List<Pet> upcomingAlerts =
+                reportService.getUpcomingWellnessPlanAlerts();
 
         System.out.println(
                 ConsoleColors.warning("EXPIRING WITHIN 30 DAYS")
@@ -146,8 +140,8 @@ public class DashboardMenu {
                 ConsoleColors.error("EXPIRED WELLNESS PLANS")
         );
 
-        ArrayList<Pet> expiredPets =
-                manager.getExpiredWellnessPlans();
+        List<Pet> expiredPets =
+                reportService.getExpiredWellnessPlans();
 
         if (expiredPets.isEmpty()) {
             System.out.println(
@@ -179,7 +173,7 @@ public class DashboardMenu {
                 pet.getWellnessPlanExpiryDate().toString()
         );
 
-        String alertStatus = manager.getWellnessAlertStatus(pet);
+        String alertStatus = reportService.getWellnessAlertStatus(pet);
 
         if (expired) {
             System.out.println(

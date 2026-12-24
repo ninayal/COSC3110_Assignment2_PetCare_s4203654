@@ -6,11 +6,12 @@ package petcare.ui;
  * @author Lam Thanh Yen Nhi - s4203654
  */
 
-import petcare.manager.ClinicManager;
+import petcare.exception.PetCareException;
 import petcare.model.Appointment;
+import petcare.service.AppointmentService;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class AppointmentMenu {
@@ -18,17 +19,11 @@ public class AppointmentMenu {
     private static final String DIVIDER =
             "------------------------------------------------";
 
-    private final ClinicManager manager;
+    private final AppointmentService appointmentService;
     private final ConsolePrompts prompts;
 
-    public AppointmentMenu(ClinicManager manager, Scanner scanner) {
-        if (manager == null || scanner == null) {
-            throw new IllegalArgumentException(
-                    "Manager and scanner cannot be null."
-            );
-        }
-
-        this.manager = manager;
+    public AppointmentMenu(AppointmentService appointmentService, Scanner scanner) {
+        this.appointmentService = appointmentService;
         this.prompts = new ConsolePrompts(scanner);
     }
 
@@ -40,7 +35,7 @@ public class AppointmentMenu {
             displayMenu();
 
             String choice = prompts.readInput(
-                    ConsoleColors.prompt("Select an option [1-8]: ")
+                    ConsoleColors.prompt("Select an option [1-7]: ")
             );
 
             switch (choice) {
@@ -50,8 +45,7 @@ public class AppointmentMenu {
                 case "4" -> addAppointmentDocument();
                 case "5" -> updateAppointmentStatus();
                 case "6" -> upgradeAppointmentPriority();
-                case "7" -> deleteAppointment();
-                case "8" -> running = false;
+                case "7" -> running = false;
                 default -> displayInvalidChoice();
             }
         }
@@ -69,8 +63,7 @@ public class AppointmentMenu {
         displayOption("4.", "Add PDF Document");
         displayOption("5.", "Update Appointment Status");
         displayOption("6.", "Upgrade Appointment Priority");
-        displayOption("7.", "Delete Appointment");
-        displayOption("8.", "Back to Main Menu");
+        displayOption("7.", "Back to Main Menu");
 
         displayDivider();
     }
@@ -91,7 +84,7 @@ public class AppointmentMenu {
     private void displayInvalidChoice() {
         System.out.println(
                 ConsoleColors.error(
-                        "Invalid choice. Please select an option from 1 to 8."
+                        "Invalid choice. Please select an option from 1 to 7."
                 )
         );
     }
@@ -143,7 +136,7 @@ public class AppointmentMenu {
                     baseFee
             );
 
-            manager.addAppointment(appointment);
+            appointmentService.addAppointment(appointment);
 
             System.out.println(
                     ConsoleColors.success("Appointment created successfully.")
@@ -151,7 +144,7 @@ public class AppointmentMenu {
 
             displayAppointmentDetails(appointment);
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | PetCareException e) {
             displayError(e);
         }
     }
@@ -160,8 +153,8 @@ public class AppointmentMenu {
     private void viewAllAppointments() {
         displaySectionTitle("Appointment Records");
 
-        ArrayList<Appointment> appointments =
-                manager.getAllAppointments();
+        List<Appointment> appointments =
+                appointmentService.getAllAppointments();
 
         if (appointments.isEmpty()) {
             System.out.println(
@@ -199,7 +192,7 @@ public class AppointmentMenu {
             return;
         }
 
-        Appointment appointment = manager.findAppointmentById(id);
+        Appointment appointment = appointmentService.findAppointmentById(id);
 
         if (appointment == null) {
             System.out.println(
@@ -249,8 +242,7 @@ public class AppointmentMenu {
     private void displayDetail(String label, String value) {
         System.out.println(
                 ConsoleColors.description(label + ": ")
-                        + ConsoleColors.WHITE + value
-                        + "\u001B[0m"
+                        + ConsoleColors.colour(value, ConsoleColors.WHITE)
         );
     }
 
@@ -263,7 +255,7 @@ public class AppointmentMenu {
                     ConsoleColors.prompt("Enter appointment ID: ")
             );
 
-            Appointment appointment = manager.findAppointmentById(id);
+            Appointment appointment = appointmentService.findAppointmentById(id);
 
             if (appointment == null) {
                 System.out.println(
@@ -282,7 +274,7 @@ public class AppointmentMenu {
                     + appointment.getMicrochipNumber()
                     + "_" + documentName;
 
-            manager.addAppointmentDocument(id, filename);
+            appointmentService.addAppointmentDocument(id, filename);
 
             System.out.println(
                     ConsoleColors.success("Document added successfully.")
@@ -290,7 +282,7 @@ public class AppointmentMenu {
 
             displayDetail("Saved filename", filename);
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | PetCareException e) {
             displayError(e);
         }
     }
@@ -304,7 +296,7 @@ public class AppointmentMenu {
                     ConsoleColors.prompt("Enter appointment ID: ")
             );
 
-            Appointment appointment = manager.findAppointmentById(id);
+            Appointment appointment = appointmentService.findAppointmentById(id);
 
             if (appointment == null) {
                 System.out.println(
@@ -370,7 +362,7 @@ public class AppointmentMenu {
                 return;
             }
 
-            manager.updateAppointmentStatus(id, newStatus);
+            appointmentService.updateAppointmentStatus(id, newStatus);
 
             System.out.println(
                     ConsoleColors.success(
@@ -380,7 +372,7 @@ public class AppointmentMenu {
 
             displayDetail("New status", appointment.getStatus());
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | PetCareException e) {
             displayError(e);
         }
     }
@@ -394,7 +386,7 @@ public class AppointmentMenu {
                     ConsoleColors.prompt("Enter appointment ID: ")
             );
 
-            Appointment appointment = manager.findAppointmentById(id);
+            Appointment appointment = appointmentService.findAppointmentById(id);
 
             if (appointment == null) {
                 System.out.println(
@@ -437,7 +429,7 @@ public class AppointmentMenu {
                 }
             }
 
-            manager.upgradeAppointmentPriority(id, newPriority);
+            appointmentService.upgradeAppointmentPriority(id, newPriority);
 
             System.out.println(
                     ConsoleColors.success("Priority upgraded successfully.")
@@ -452,45 +444,7 @@ public class AppointmentMenu {
                     )
             );
 
-        } catch (IllegalArgumentException e) {
-            displayError(e);
-        }
-    }
-
-    // Deletes an appointment after the user confirms the action.
-    private void deleteAppointment() {
-        try {
-            displaySectionTitle("Delete Appointment");
-
-            String id = prompts.readInput(
-                    ConsoleColors.prompt("Enter appointment ID: ")
-            );
-
-            Appointment appointment = manager.findAppointmentById(id);
-
-            if (appointment == null) {
-                System.out.println(
-                        ConsoleColors.warning("Appointment not found.")
-                );
-                return;
-            }
-
-            displayDetail("Appointment status", appointment.getStatus());
-
-            if (!prompts.confirmDeletion()) {
-                System.out.println(
-                        ConsoleColors.warning("Deletion cancelled.")
-                );
-                return;
-            }
-
-            manager.deleteAppointment(id);
-
-            System.out.println(
-                    ConsoleColors.success("Appointment deleted successfully.")
-            );
-
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | PetCareException e) {
             displayError(e);
         }
     }
@@ -502,7 +456,7 @@ public class AppointmentMenu {
     }
 
     // Displays an error returned by the manager or input validation.
-    private void displayError(IllegalArgumentException e) {
+    private void displayError(RuntimeException e) {
         System.out.println(
                 ConsoleColors.error("Error: " + e.getMessage())
         );

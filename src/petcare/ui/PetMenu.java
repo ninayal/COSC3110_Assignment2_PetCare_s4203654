@@ -7,15 +7,16 @@ package petcare.ui;
  */
 
 import petcare.exception.PetCareException;
-import petcare.manager.ClinicManager;
 import petcare.model.Cat;
 import petcare.model.Dog;
 import petcare.model.ExoticPet;
 import petcare.model.Owner;
 import petcare.model.Pet;
+import petcare.service.OwnerService;
+import petcare.service.PetService;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class PetMenu {
@@ -23,17 +24,13 @@ public class PetMenu {
     private static final String DIVIDER =
             "------------------------------------------------";
 
-    private final ClinicManager manager;
+    private final PetService petService;
+    private final OwnerService ownerService;
     private final ConsolePrompts prompts;
 
-    public PetMenu(ClinicManager manager, Scanner scanner) {
-        if (manager == null || scanner == null) {
-            throw new IllegalArgumentException(
-                    "Manager and scanner cannot be null."
-            );
-        }
-
-        this.manager = manager;
+    public PetMenu(PetService petService, OwnerService ownerService, Scanner scanner) {
+        this.petService = petService;
+        this.ownerService = ownerService;
         this.prompts = new ConsolePrompts(scanner);
     }
 
@@ -72,7 +69,7 @@ public class PetMenu {
         displayOption("2.", "View All Pets");
         displayOption("3.", "Search Pet");
         displayOption("4.", "Update Pet");
-        displayOption("5.", "Delete Pet");
+        displayOption("5.", "Deactivate Pet");
         displayOption("6.", "Back to Main Menu");
 
         displayDivider();
@@ -107,7 +104,7 @@ public class PetMenu {
                     continue;
                 }
 
-                if (manager.findPetByMicrochip(microchip) != null) {
+                if (petService.isMicrochipTaken(microchip)) {
                     System.out.println(
                             ConsoleColors.error(
                                     "Microchip number already exists."
@@ -137,7 +134,7 @@ public class PetMenu {
                 prompts.displayInvalidChoice();
             }
 
-            ArrayList<Owner> owners = manager.getAllOwners();
+            List<Owner> owners = ownerService.getAllOwners();
 
             if (owners.isEmpty()) {
                 System.out.println(
@@ -167,7 +164,7 @@ public class PetMenu {
                     continue;
                 }
 
-                if (manager.findOwnerById(ownerId) == null) {
+                if (ownerService.findOwnerById(ownerId) == null) {
                     System.out.println(
                             ConsoleColors.error("Owner does not exist.")
                     );
@@ -186,7 +183,7 @@ public class PetMenu {
             Pet pet = createPet(
                     type, microchip, name, ownerId, expiryDate);
 
-            manager.addPet(pet);
+            petService.addPet(pet);
 
             System.out.println(
                     ConsoleColors.success("Pet registered successfully.")
@@ -237,7 +234,7 @@ public class PetMenu {
     }
 
     // Displays the owners that can be linked to a new pet.
-    private void displayRegisteredOwners(ArrayList<Owner> owners) {
+    private void displayRegisteredOwners(List<Owner> owners) {
         System.out.println();
         System.out.println(
                 ConsoleColors.heading("REGISTERED OWNERS")
@@ -260,7 +257,7 @@ public class PetMenu {
     private void viewAllPets() {
         displaySectionTitle("Pet Records");
 
-        ArrayList<Pet> pets = manager.getAllPets();
+        List<Pet> pets = petService.getAllPets();
 
         if (pets.isEmpty()) {
             System.out.println(
@@ -296,7 +293,7 @@ public class PetMenu {
             return;
         }
 
-        Pet pet = manager.findPetByMicrochip(microchip);
+        Pet pet = petService.findPetByMicrochip(microchip);
 
         if (pet == null) {
             System.out.println(
@@ -338,7 +335,7 @@ public class PetMenu {
                     ConsoleColors.prompt("Enter microchip number: ")
             );
 
-            Pet pet = manager.findPetByMicrochip(microchip);
+            Pet pet = petService.findPetByMicrochip(microchip);
 
             if (pet == null) {
                 System.out.println(
@@ -362,7 +359,7 @@ public class PetMenu {
                     )
             );
 
-            manager.updatePet(microchip, name, expiryDate);
+            petService.updatePet(microchip, name, expiryDate);
 
             System.out.println(
                     ConsoleColors.success("Pet updated successfully.")
@@ -373,16 +370,16 @@ public class PetMenu {
         }
     }
 
-    // Deletes a pet after the user confirms the action.
+    // Deactivates a pet after the user confirms the action.
     private void deletePet() {
         try {
-            displaySectionTitle("Delete Pet");
+            displaySectionTitle("Deactivate Pet");
 
             String microchip = prompts.readInput(
                     ConsoleColors.prompt("Enter microchip number: ")
             );
 
-            Pet pet = manager.findPetByMicrochip(microchip);
+            Pet pet = petService.findPetByMicrochip(microchip);
 
             if (pet == null) {
                 System.out.println(
@@ -396,15 +393,15 @@ public class PetMenu {
 
             if (!prompts.confirmDeletion()) {
                 System.out.println(
-                        ConsoleColors.warning("Deletion cancelled.")
+                        ConsoleColors.warning("Deactivation cancelled.")
                 );
                 return;
             }
 
-            manager.deletePet(microchip);
+            petService.deletePet(microchip);
 
             System.out.println(
-                    ConsoleColors.success("Pet deleted successfully.")
+                    ConsoleColors.success("Pet deactivated. The record is kept.")
             );
 
         } catch (IllegalArgumentException | PetCareException e) {

@@ -7,11 +7,12 @@ package petcare.ui;
  */
 
 import petcare.exception.PetCareException;
-import petcare.manager.ClinicManager;
 import petcare.model.Owner;
+import petcare.model.Pet;
 import petcare.model.UserStatus;
+import petcare.service.OwnerService;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class OwnerMenu {
@@ -19,17 +20,11 @@ public class OwnerMenu {
     private static final String DIVIDER =
             "------------------------------------------------";
 
-    private final ClinicManager manager;
+    private final OwnerService ownerService;
     private final ConsolePrompts prompts;
 
-    public OwnerMenu(ClinicManager manager, Scanner scanner) {
-        if (manager == null || scanner == null) {
-            throw new IllegalArgumentException(
-                    "Manager and scanner cannot be null."
-            );
-        }
-
-        this.manager = manager;
+    public OwnerMenu(OwnerService ownerService, Scanner scanner) {
+        this.ownerService = ownerService;
         this.prompts = new ConsolePrompts(scanner);
     }
 
@@ -68,7 +63,7 @@ public class OwnerMenu {
         displayOption("2.", "View All Owners");
         displayOption("3.", "Search Owner");
         displayOption("4.", "Update Owner");
-        displayOption("5.", "Delete Owner");
+        displayOption("5.", "Deactivate Owner");
         displayOption("6.", "Back to Main Menu");
 
         displayDivider();
@@ -110,9 +105,9 @@ public class OwnerMenu {
                     ConsoleColors.prompt("Enter initial password: ")
             );
 
-            Owner owner = new Owner(manager.getNextUserId(), username,
+            Owner owner = new Owner(ownerService.getNextUserId(), username,
                     password, name, email, UserStatus.ACTIVE, id, phone);
-            manager.addOwner(owner);
+            ownerService.addOwner(owner);
 
             System.out.println(
                     ConsoleColors.success("Owner added successfully.")
@@ -127,7 +122,7 @@ public class OwnerMenu {
     private void viewAllOwners() {
         displaySectionTitle("Owner Directory");
 
-        ArrayList<Owner> owners = manager.getAllOwners();
+        List<Owner> owners = ownerService.getAllOwners();
 
         if (owners.isEmpty()) {
             System.out.println(
@@ -154,7 +149,7 @@ public class OwnerMenu {
                 ConsoleColors.prompt("Enter owner ID: ")
         );
 
-        Owner owner = manager.findOwnerById(id);
+        Owner owner = ownerService.findOwnerById(id);
 
         if (owner == null) {
             System.out.println(
@@ -179,7 +174,8 @@ public class OwnerMenu {
         displayDetail("Email", owner.getEmail());
         displayDetail("Username", owner.getUsername());
         displayDetail("Account status", owner.getStatus().name());
-        displayDetail("Pets", String.valueOf(owner.getPets().size()));
+        displayDetail("Pets", String.valueOf(owner.getPets().stream()
+                .filter(Pet::isActive).count()));
         displayDetail(
                 "Total discharged spending (VND)",
                 String.format("%.2f", owner.getTotalDischargedSpending())
@@ -195,7 +191,7 @@ public class OwnerMenu {
                     ConsoleColors.prompt("Enter owner ID: ")
             );
 
-            Owner owner = manager.findOwnerById(id);
+            Owner owner = ownerService.findOwnerById(id);
 
             if (owner == null) {
                 System.out.println(
@@ -229,7 +225,7 @@ public class OwnerMenu {
                     ConsoleColors.prompt("Enter new password: ")
             );
 
-            manager.updateOwner(
+            ownerService.updateOwner(
                     id, username, password, name, email, phone);
 
             System.out.println(
@@ -241,16 +237,16 @@ public class OwnerMenu {
         }
     }
 
-    // Deletes an owner after the user confirms the action.
+    // Deactivates an owner after the user confirms the action.
     private void deleteOwner() {
         try {
-            displaySectionTitle("Delete Owner");
+            displaySectionTitle("Deactivate Owner");
 
             String id = prompts.readInput(
                     ConsoleColors.prompt("Enter owner ID: ")
             );
 
-            Owner owner = manager.findOwnerById(id);
+            Owner owner = ownerService.findOwnerById(id);
 
             if (owner == null) {
                 System.out.println(
@@ -263,15 +259,15 @@ public class OwnerMenu {
 
             if (!prompts.confirmDeletion()) {
                 System.out.println(
-                        ConsoleColors.warning("Deletion cancelled.")
+                        ConsoleColors.warning("Deactivation cancelled.")
                 );
                 return;
             }
 
-            manager.deleteOwner(id);
+            ownerService.deleteOwner(id);
 
             System.out.println(
-                    ConsoleColors.success("Owner deleted successfully.")
+                    ConsoleColors.success("Owner deactivated. The record is kept.")
             );
 
         } catch (IllegalArgumentException | PetCareException e) {

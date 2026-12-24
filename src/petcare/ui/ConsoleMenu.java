@@ -6,7 +6,10 @@ package petcare.ui;
  * @author Lam Thanh Yen Nhi - s4203654
  */
 
-import petcare.manager.ClinicManager;
+import petcare.service.AppointmentService;
+import petcare.service.OwnerService;
+import petcare.service.PetService;
+import petcare.service.ReportService;
 import java.util.Scanner;
 
 public class ConsoleMenu {
@@ -20,18 +23,19 @@ public class ConsoleMenu {
     private final DashboardMenu dashboardMenu;
     private final Scanner scanner;
 
-    public ConsoleMenu(ClinicManager manager, Scanner scanner) {
-        if (manager == null || scanner == null) {
-            throw new IllegalArgumentException(
-                    "Manager and scanner cannot be null."
-            );
-        }
-
+    public ConsoleMenu(
+            OwnerService ownerService,
+            PetService petService,
+            AppointmentService appointmentService,
+            ReportService reportService,
+            Scanner scanner
+    ) {
         this.scanner = scanner;
-        this.ownerMenu = new OwnerMenu(manager, scanner);
-        this.petMenu = new PetMenu(manager, scanner);
-        this.appointmentMenu = new AppointmentMenu(manager, scanner);
-        this.dashboardMenu = new DashboardMenu(manager, scanner);
+        this.ownerMenu = new OwnerMenu(ownerService, scanner);
+        this.petMenu = new PetMenu(petService, ownerService, scanner);
+        this.appointmentMenu =
+                new AppointmentMenu(appointmentService, scanner);
+        this.dashboardMenu = new DashboardMenu(reportService, scanner);
     }
 
     // Keeps showing the main menu until the user chooses to exit.
@@ -94,7 +98,7 @@ public class ConsoleMenu {
 
         System.out.println();
         System.out.println(
-                ConsoleColors.option("5.", "Save and Exit")
+                ConsoleColors.option("5.", "Exit")
         );
 
         displayDivider();

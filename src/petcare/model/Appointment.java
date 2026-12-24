@@ -1,5 +1,7 @@
 package petcare.model;
 
+import petcare.exception.EntityConstraintException;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 
@@ -117,6 +119,11 @@ public class Appointment {
 
     // Adds a PDF document with the required filename format.
     public void addDocument(String filename) {
+        if (DISCHARGED.equals(status)) {
+            throw new EntityConstraintException(
+                    "Cannot attach documents after discharge.");
+        }
+
         String prefix = id + "_" + microchipNumber + "_";
 
         if (filename == null
