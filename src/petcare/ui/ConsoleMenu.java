@@ -29,6 +29,7 @@ public class ConsoleMenu {
     private final OwnerPortalMenu ownerPortalMenu;
     private final UserMenu userMenu;
     private final RestoreMenu restoreMenu;
+    private final ReportMenu reportMenu;
 
     public ConsoleMenu(
             AuthService auth,
@@ -46,12 +47,14 @@ public class ConsoleMenu {
         this.petMenu =
                 new PetMenu(auth, petService, ownerService, scanner);
         this.appointmentMenu =
-                new AppointmentMenu(auth, appointmentService, scanner);
+                new AppointmentMenu(
+                        auth, appointmentService, reportService, scanner);
         this.dashboardMenu = new DashboardMenu(reportService);
         this.auditMenu = new AuditMenu(auth, auditService, scanner);
         this.ownerPortalMenu = new OwnerPortalMenu(auth, ownerService,
                 petService, appointmentService, scanner);
         this.userMenu = new UserMenu(auth, userService, scanner);
+        this.reportMenu = new ReportMenu(auth, reportService, scanner);
         this.restoreMenu = new RestoreMenu(
                 auth, userService, ownerService, petService, scanner);
     }
@@ -143,6 +146,7 @@ public class ConsoleMenu {
                 .add("Audit Log", auditMenu::show, Role.MANAGER)
                 .add("User Accounts", userMenu::show, Role.MANAGER)
                 .add("Restore Records", restoreMenu::show, Role.MANAGER)
+                .add("Reports", reportMenu::show, Role.MANAGER)
                 .show();
     }
 }

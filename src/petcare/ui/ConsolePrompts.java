@@ -7,7 +7,7 @@ package petcare.ui;
  */
 
 import petcare.exception.InvalidInputException;
-
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Scanner;
@@ -52,6 +52,21 @@ final class ConsolePrompts {
             throw new InvalidInputException(
                     "Invalid date format. Use yyyy-MM-ddTHH:mm."
             );
+        }
+    }
+
+    // Reads a date without a time. Returns null if left blank.
+    LocalDate readDay(String prompt) {
+        String value = readInput(ConsoleColors.prompt(prompt));
+
+        if (value.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            throw new InvalidInputException(
+                    "Invalid date format. Use yyyy-MM-dd.");
         }
     }
 

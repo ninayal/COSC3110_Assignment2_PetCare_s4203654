@@ -59,6 +59,25 @@ public class PricingService {
         return round(priorityFee - discount);
     }
 
+    public double getSavings(double fee, double baseFee, String priority) {
+        return round(getPriorityFee(baseFee, priority) - fee);
+    }
+
+    // No tier is saved, so work it out from the discount that was given.
+    public LoyaltyTier getAppliedTier(
+            double fee, double baseFee, String priority) {
+        double ratio = 1 - fee / (baseFee * getMultiplier(priority));
+        LoyaltyTier nearest = LoyaltyTier.STANDARD;
+
+        for (LoyaltyTier tier : LoyaltyTier.values()) {
+            if (Math.abs(ratio - getDiscountRate(tier))
+                    < Math.abs(ratio - getDiscountRate(nearest))) {
+                nearest = tier;
+            }
+        }
+        return nearest;
+    }
+
     // Checks a fee read from the file against the pricing rules.
     public boolean isValidFee(
             double fee, double baseFee, String priority, boolean discharged) {

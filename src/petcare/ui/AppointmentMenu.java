@@ -10,8 +10,10 @@ import petcare.exception.PetCareException;
 import petcare.model.Appointment;
 import petcare.model.Role;
 import petcare.model.Veterinarian;
+import petcare.service.AppointmentFilter;
 import petcare.service.AppointmentService;
 import petcare.service.AuthService;
+import petcare.service.ReportService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Scanner;
@@ -23,12 +25,14 @@ public class AppointmentMenu {
 
     private final AuthService auth;
     private final AppointmentService appointmentService;
+    private final ReportService reportService;
     private final ConsolePrompts prompts;
 
     public AppointmentMenu(
             AuthService auth, AppointmentService appointmentService,
-            Scanner scanner) {
+            ReportService reportService, Scanner scanner) {
         this.auth = auth;
+        this.reportService = reportService;
         this.appointmentService = appointmentService;
         this.prompts = new ConsolePrompts(scanner);
     }
@@ -48,7 +52,7 @@ public class AppointmentMenu {
                         Role.MANAGER, Role.RECEPTIONIST)
                 .add("View All Appointments", this::viewAllAppointments,
                         Role.MANAGER, Role.VET, Role.RECEPTIONIST)
-                .add("Search Appointment", this::searchAppointment,
+                .add("Find Appointment by ID", this::searchAppointment,
                         Role.MANAGER, Role.VET, Role.RECEPTIONIST)
                 .add("Add PDF Document", this::addAppointmentDocument,
                         Role.MANAGER, Role.VET)
@@ -58,6 +62,8 @@ public class AppointmentMenu {
                 .add("Upgrade Appointment Priority",
                         this::upgradeAppointmentPriority,
                         Role.MANAGER, Role.RECEPTIONIST)
+                .add("Search with Filters", this::filterAppointments,
+                        Role.MANAGER, Role.VET, Role.RECEPTIONIST)
                 .show();
     }
 
@@ -168,6 +174,33 @@ public class AppointmentMenu {
         }
 
         displayAppointmentDetails(appointmentService.requireAppointment(id));
+    }
+
+    // Several filters can be combined. Press Enter to skip one.
+    private void filterAppointments() {
+        displaySectionTitle("Search with Filters");
+        System.out.println(ConsoleColors.description(
+                "Press Enter to skip a filter."));
+
+        AppointmentFilter filter = new AppointmentFilter();
+
+        filter.setStatus(prompts.readInput(ConsoleColors.prompt(
+                "Status (Scheduled, InTreatment, Discharged): ")));
+        filter.setPriority(prompts.readInput(ConsoleColors.prompt(
+                "Priority (Routine, Urgent, Emergency): ")));
+        filter.setSpecies(prompts.readInput(ConsoleColors.prompt(
+                "Species (e.g. Dog, Cat, Rabbit): ")));
+        filter.setDateRange(
+                prompts.readDay("From date (yyyy-MM-dd): "),
+                prompts.readDay("To date (yyyy-MM-dd): "));
+        filter.setOwnerId(prompts.readInput(
+                ConsoleColors.prompt("Owner ID: ")));
+
+        List<Appointment> results = reportService.searchAppointments(filter);
+
+        results.forEach(this::displayAppointmentDetails);
+        System.out.println(ConsoleColors.heading(
+                "Matching appointments: " + results.size()));
     }
 
     // Displays all information stored for one appointment.

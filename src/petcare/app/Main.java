@@ -68,7 +68,8 @@ public class Main {
             UserService userService = new UserService(
                     users, appointments, ownerService, auth, auditService);
             ReportService reportService =
-                    new ReportService(appointments, pets, auth);
+                    new ReportService(
+                            appointments, pets, users, pricing, auth);
             DataService dataService =
                     new DataService(List.of(users, pets, appointments));
 
