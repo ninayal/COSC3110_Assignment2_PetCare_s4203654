@@ -19,6 +19,7 @@ import petcare.service.OwnerService;
 import petcare.service.PetService;
 import petcare.service.PricingService;
 import petcare.service.ReportService;
+import petcare.service.UserService;
 import petcare.ui.ConsoleMenu;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -64,6 +65,8 @@ public class Main {
             AppointmentService appointmentService = new AppointmentService(
                     appointments, users, ownerService, petService, pricing,
                     auth, auditService);
+            UserService userService = new UserService(
+                    users, appointments, ownerService, auth, auditService);
             ReportService reportService =
                     new ReportService(appointments, pets, auth);
             DataService dataService =
@@ -74,7 +77,8 @@ public class Main {
             System.out.println("PetCare data loaded successfully.");
 
             new ConsoleMenu(auth, ownerService, petService, appointmentService,
-                    reportService, auditService, new Scanner(System.in))
+                    reportService, auditService, userService,
+                    new Scanner(System.in))
                     .start();
 
             dataService.saveAll();

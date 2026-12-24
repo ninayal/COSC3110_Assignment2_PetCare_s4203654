@@ -148,6 +148,31 @@ public class OwnerService {
         audit.record(AuditAction.SOFT_DELETE, ownerId);
     }
 
+    public List<Owner> getInactiveOwners() {
+        auth.require(Role.MANAGER);
+        ArrayList<Owner> owners = new ArrayList<>();
+
+        for (User user : users.getAll()) {
+            if (user instanceof Owner owner && !owner.isActive()) {
+                owners.add(owner);
+            }
+        }
+        return owners;
+    }
+
+    // Restoring an owner does not bring back their pets.
+    public void restoreOwner(String ownerId) {
+        auth.require(Role.MANAGER);
+        Owner owner = findAnyOwnerById(ownerId);
+
+        if (owner == null || owner.isActive()) {
+            throw new EntityNotFoundException("Inactive owner not found.");
+        }
+        owner.setStatus(UserStatus.ACTIVE);
+        users.update(owner);
+        audit.record(AuditAction.RESTORE, ownerId);
+    }
+
     public String getNextUserId() {
         int highest = 0;
 
@@ -167,7 +192,7 @@ public class OwnerService {
         return owner;
     }
 
-    private void checkUsername(String username, User ignored) {
+    void checkUsername(String username, User ignored) {
         for (User user : users.getAll()) {
             if (user != ignored && user.getUsername().equals(username)) {
                 throw new DuplicateEntityException("Username already exists.");

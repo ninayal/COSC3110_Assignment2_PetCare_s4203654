@@ -118,6 +118,30 @@ public class PetService {
         audit.record(AuditAction.SOFT_DELETE, microchipNumber);
     }
 
+    public List<Pet> getInactivePets() {
+        auth.require(Role.MANAGER);
+        return pets.filter(pet -> !pet.isActive());
+    }
+
+    // A pet can only come back while its owner is active.
+    public void restorePet(String microchipNumber) {
+        auth.require(Role.MANAGER);
+        Pet pet = pets.getById(microchipNumber);
+
+        if (pet == null || pet.isActive()) {
+            throw new EntityNotFoundException("Inactive pet not found.");
+        }
+        Owner owner = ownerService.findAnyOwnerById(pet.getOwnerId());
+
+        if (owner == null || !owner.isActive()) {
+            throw new EntityConstraintException(
+                    "Restore the pet's owner first.");
+        }
+        pet.setActive(true);
+        pets.update(pet);
+        audit.record(AuditAction.RESTORE, microchipNumber);
+    }
+
     private List<Appointment> openAppointments(String microchipNumber) {
         return appointments.filter(appointment ->
                 appointment.getMicrochipNumber().equals(microchipNumber)

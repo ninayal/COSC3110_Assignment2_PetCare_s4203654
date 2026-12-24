@@ -9,6 +9,7 @@ import petcare.service.AuthService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
 import petcare.service.ReportService;
+import petcare.service.UserService;
 import java.util.Scanner;
 
 /**
@@ -26,6 +27,8 @@ public class ConsoleMenu {
     private final DashboardMenu dashboardMenu;
     private final AuditMenu auditMenu;
     private final OwnerPortalMenu ownerPortalMenu;
+    private final UserMenu userMenu;
+    private final RestoreMenu restoreMenu;
 
     public ConsoleMenu(
             AuthService auth,
@@ -34,6 +37,7 @@ public class ConsoleMenu {
             AppointmentService appointmentService,
             ReportService reportService,
             AuditService auditService,
+            UserService userService,
             Scanner scanner
     ) {
         this.auth = auth;
@@ -47,6 +51,9 @@ public class ConsoleMenu {
         this.auditMenu = new AuditMenu(auth, auditService, scanner);
         this.ownerPortalMenu = new OwnerPortalMenu(auth, ownerService,
                 petService, appointmentService, scanner);
+        this.userMenu = new UserMenu(auth, userService, scanner);
+        this.restoreMenu = new RestoreMenu(
+                auth, userService, ownerService, petService, scanner);
     }
 
     // Logging out returns to the login screen.
@@ -134,6 +141,8 @@ public class ConsoleMenu {
                         dashboardMenu::showWellnessPlanAlerts,
                         Role.MANAGER, Role.RECEPTIONIST)
                 .add("Audit Log", auditMenu::show, Role.MANAGER)
+                .add("User Accounts", userMenu::show, Role.MANAGER)
+                .add("Restore Records", restoreMenu::show, Role.MANAGER)
                 .show();
     }
 }
