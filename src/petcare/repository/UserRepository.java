@@ -69,7 +69,8 @@ public class UserRepository implements UserManageable {
         save();
     }
 
-    private void save() {
+    @Override
+    public void save() {
         try {
             fileHandler.saveUsers(items);
         } catch (IOException e) {

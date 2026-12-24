@@ -63,7 +63,8 @@ public class AppointmentRepository implements AppointmentManageable {
         return new ArrayList<>(items);
     }
 
-    private void save() {
+    @Override
+    public void save() {
         try {
             fileHandler.saveAppointments(items);
         } catch (IOException e) {

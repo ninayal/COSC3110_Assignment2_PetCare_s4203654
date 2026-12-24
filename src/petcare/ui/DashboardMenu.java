@@ -11,7 +11,6 @@ import petcare.model.Pet;
 import petcare.service.ReportService;
 
 import java.util.List;
-import java.util.Scanner;
 
 public class DashboardMenu {
 
@@ -20,33 +19,12 @@ public class DashboardMenu {
 
     private final ReportService reportService;
 
-    public DashboardMenu(ReportService reportService, Scanner scanner) {
+    public DashboardMenu(ReportService reportService) {
         this.reportService = reportService;
     }
 
-    // Displays the dashboard sections.
-    public void show() {
-        System.out.println();
-        displayDivider();
-        System.out.println(
-                ConsoleColors.heading("             CLINIC DASHBOARD")
-        );
-        displayDivider();
-
-        displayTriageQueue();
-        displayWellnessPlanAlerts();
-
-        System.out.println();
-        displayDivider();
-        System.out.println(
-                ConsoleColors.heading("            END OF DASHBOARD")
-        );
-        displayDivider();
-
-    }
-
     // Displays appointments that still need attention.
-    private void displayTriageQueue() {
+    public void showTriageQueue() {
         System.out.println();
         System.out.println(
                 ConsoleColors.heading("--- TRIAGE QUEUE ---")
@@ -81,6 +59,7 @@ public class DashboardMenu {
         displayDetail("Appointment ID", appointment.getId());
         displayDetail("Owner ID", appointment.getOwnerId());
         displayDetail("Microchip", appointment.getMicrochipNumber());
+        displayDetail("Veterinarian", appointment.getAssignedVetId());
 
         System.out.println(
                 ConsoleColors.description("Priority: ")
@@ -109,7 +88,7 @@ public class DashboardMenu {
     }
 
     // Displays pets with wellness plans that need attention.
-    private void displayWellnessPlanAlerts() {
+    public void showWellnessPlanAlerts() {
         System.out.println();
         System.out.println(
                 ConsoleColors.heading("--- WELLNESS PLAN ALERTS ---")

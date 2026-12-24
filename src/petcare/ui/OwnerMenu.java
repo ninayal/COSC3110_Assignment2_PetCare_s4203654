@@ -9,9 +9,10 @@ package petcare.ui;
 import petcare.exception.PetCareException;
 import petcare.model.Owner;
 import petcare.model.Pet;
+import petcare.model.Role;
 import petcare.model.UserStatus;
+import petcare.service.AuthService;
 import petcare.service.OwnerService;
-
 import java.util.List;
 import java.util.Scanner;
 
@@ -20,60 +21,33 @@ public class OwnerMenu {
     private static final String DIVIDER =
             "------------------------------------------------";
 
+    private final AuthService auth;
     private final OwnerService ownerService;
     private final ConsolePrompts prompts;
 
-    public OwnerMenu(OwnerService ownerService, Scanner scanner) {
+    public OwnerMenu(
+            AuthService auth, OwnerService ownerService, Scanner scanner) {
+        this.auth = auth;
         this.ownerService = ownerService;
         this.prompts = new ConsolePrompts(scanner);
     }
 
-    // Keeps showing the owner menu until the user goes back.
+    // The menu lists only what the current role may do.
     public void show() {
-        boolean running = true;
-
-        while (running && !prompts.isEndOfInput()) {
-            displayMenu();
-
-            String choice = prompts.readInput(
-                    ConsoleColors.prompt("Select an option [1-6]: ")
-            );
-
-            switch (choice) {
-                case "1" -> addOwner();
-                case "2" -> viewAllOwners();
-                case "3" -> searchOwner();
-                case "4" -> updateOwner();
-                case "5" -> deleteOwner();
-                case "6" -> running = false;
-                default -> prompts.displayInvalidChoice();
-            }
-        }
-    }
-
-    // Prints the owner menu options.
-    private void displayMenu() {
-        System.out.println();
-        System.out.println(
-                ConsoleColors.heading("  OWNER DIRECTORY")
-        );
-        displayDivider();
-
-        displayOption("1.", "Add Owner");
-        displayOption("2.", "View All Owners");
-        displayOption("3.", "Search Owner");
-        displayOption("4.", "Update Owner");
-        displayOption("5.", "Deactivate Owner");
-        displayOption("6.", "Back to Main Menu");
-
-        displayDivider();
-    }
-
-    // Displays one menu option.
-    private void displayOption(String number, String text) {
-        System.out.println(
-                "  " + ConsoleColors.option(number, text)
-        );
+        new ActionMenu(auth, prompts,
+                () -> System.out.println(
+                        ConsoleColors.heading("  OWNER DIRECTORY")),
+                "Back")
+                .add("Add Owner", this::addOwner,
+                        Role.MANAGER, Role.RECEPTIONIST)
+                .add("View All Owners", this::viewAllOwners,
+                        Role.MANAGER, Role.RECEPTIONIST)
+                .add("Search Owner", this::searchOwner,
+                        Role.MANAGER, Role.RECEPTIONIST)
+                .add("Update Owner", this::updateOwner,
+                        Role.MANAGER, Role.RECEPTIONIST)
+                .add("Deactivate Owner", this::deleteOwner, Role.MANAGER)
+                .show();
     }
 
     // Adds a new owner using the details entered by the user.

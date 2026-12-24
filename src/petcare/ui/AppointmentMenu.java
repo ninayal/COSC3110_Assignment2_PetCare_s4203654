@@ -8,9 +8,10 @@ package petcare.ui;
 
 import petcare.exception.PetCareException;
 import petcare.model.Appointment;
+import petcare.model.Role;
 import petcare.model.Veterinarian;
 import petcare.service.AppointmentService;
-
+import petcare.service.AuthService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Scanner;
@@ -20,60 +21,16 @@ public class AppointmentMenu {
     private static final String DIVIDER =
             "------------------------------------------------";
 
+    private final AuthService auth;
     private final AppointmentService appointmentService;
     private final ConsolePrompts prompts;
 
-    public AppointmentMenu(AppointmentService appointmentService, Scanner scanner) {
+    public AppointmentMenu(
+            AuthService auth, AppointmentService appointmentService,
+            Scanner scanner) {
+        this.auth = auth;
         this.appointmentService = appointmentService;
         this.prompts = new ConsolePrompts(scanner);
-    }
-
-    // Keeps showing the appointment menu until the user goes back.
-    public void show() {
-        boolean running = true;
-
-        while (running && !prompts.isEndOfInput()) {
-            displayMenu();
-
-            String choice = prompts.readInput(
-                    ConsoleColors.prompt("Select an option [1-7]: ")
-            );
-
-            switch (choice) {
-                case "1" -> createAppointment();
-                case "2" -> viewAllAppointments();
-                case "3" -> searchAppointment();
-                case "4" -> addAppointmentDocument();
-                case "5" -> updateAppointmentStatus();
-                case "6" -> upgradeAppointmentPriority();
-                case "7" -> running = false;
-                default -> displayInvalidChoice();
-            }
-        }
-    }
-
-    // Prints all appointment options.
-    private void displayMenu() {
-        System.out.println();
-        System.out.println(ConsoleColors.heading("  APPOINTMENT MANAGEMENT"));
-        displayDivider();
-
-        displayOption("1.", "Create Appointment");
-        displayOption("2.", "View All Appointments");
-        displayOption("3.", "Search Appointment");
-        displayOption("4.", "Add PDF Document");
-        displayOption("5.", "Update Appointment Status");
-        displayOption("6.", "Upgrade Appointment Priority");
-        displayOption("7.", "Back to Main Menu");
-
-        displayDivider();
-    }
-
-    // Displays one menu option.
-    private void displayOption(String number, String text) {
-        System.out.println(
-                "  " + ConsoleColors.option(number, text)
-        );
     }
 
     // Uses the same divider style as the other menus.
@@ -81,13 +38,27 @@ public class AppointmentMenu {
         System.out.println(ConsoleColors.divider(DIVIDER));
     }
 
-    // Shows a message when the selected option is not available.
-    private void displayInvalidChoice() {
-        System.out.println(
-                ConsoleColors.error(
-                        "Invalid choice. Please select an option from 1 to 7."
-                )
-        );
+    // The menu lists only what the current role may do.
+    public void show() {
+        new ActionMenu(auth, prompts,
+                () -> System.out.println(
+                        ConsoleColors.heading("  APPOINTMENT MANAGEMENT")),
+                "Back")
+                .add("Create Appointment", this::createAppointment,
+                        Role.MANAGER, Role.RECEPTIONIST)
+                .add("View All Appointments", this::viewAllAppointments,
+                        Role.MANAGER, Role.VET, Role.RECEPTIONIST)
+                .add("Search Appointment", this::searchAppointment,
+                        Role.MANAGER, Role.VET, Role.RECEPTIONIST)
+                .add("Add PDF Document", this::addAppointmentDocument,
+                        Role.MANAGER, Role.VET)
+                .add("Update Appointment Status",
+                        this::updateAppointmentStatus,
+                        Role.MANAGER, Role.VET)
+                .add("Upgrade Appointment Priority",
+                        this::upgradeAppointmentPriority,
+                        Role.MANAGER, Role.RECEPTIONIST)
+                .show();
     }
 
     // Creates a new appointment using the details entered by the user.
@@ -196,16 +167,7 @@ public class AppointmentMenu {
             return;
         }
 
-        Appointment appointment = appointmentService.findAppointmentById(id);
-
-        if (appointment == null) {
-            System.out.println(
-                    ConsoleColors.warning("Appointment not found.")
-            );
-            return;
-        }
-
-        displayAppointmentDetails(appointment);
+        displayAppointmentDetails(appointmentService.requireAppointment(id));
     }
 
     // Displays all information stored for one appointment.

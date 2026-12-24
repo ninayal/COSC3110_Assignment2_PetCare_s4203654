@@ -4,18 +4,22 @@ import petcare.exception.PetCareException;
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.persistence.AppointmentFileHandler;
+import petcare.persistence.LogFileHandler;
 import petcare.persistence.PetFileHandler;
 import petcare.persistence.UserFileHandler;
 import petcare.repository.AppointmentRepository;
+import petcare.repository.AuditLogRepository;
 import petcare.repository.PetRepository;
 import petcare.repository.UserRepository;
 import petcare.service.AppointmentService;
+import petcare.service.AuditService;
+import petcare.service.AuthService;
+import petcare.service.DataService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
 import petcare.service.PricingService;
 import petcare.service.ReportService;
 import petcare.ui.ConsoleMenu;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,20 +52,32 @@ public class Main {
             AppointmentRepository appointments = new AppointmentRepository(
                     new AppointmentFileHandler(pricing), owners, pets.getAll());
 
-            OwnerService ownerService = new OwnerService(users, pets, pricing);
-            PetService petService =
-                    new PetService(pets, appointments, ownerService);
+            // The audit log is loaded last.
+            AuthService auth = new AuthService(users);
+            AuditService auditService = new AuditService(
+                    new AuditLogRepository(new LogFileHandler()), auth);
+
+            OwnerService ownerService = new OwnerService(
+                    users, pets, pricing, auth, auditService);
+            PetService petService = new PetService(
+                    pets, appointments, ownerService, auth, auditService);
             AppointmentService appointmentService = new AppointmentService(
-                    appointments, users, ownerService, petService, pricing);
+                    appointments, users, ownerService, petService, pricing,
+                    auth, auditService);
             ReportService reportService =
-                    new ReportService(appointments, pets);
+                    new ReportService(appointments, pets, auth);
+            DataService dataService =
+                    new DataService(List.of(users, pets, appointments));
 
             ownerService.linkPets();
             appointmentService.loadSpending();
             System.out.println("PetCare data loaded successfully.");
 
-            new ConsoleMenu(ownerService, petService, appointmentService,
-                    reportService, new Scanner(System.in)).start();
+            new ConsoleMenu(auth, ownerService, petService, appointmentService,
+                    reportService, auditService, new Scanner(System.in))
+                    .start();
+
+            dataService.saveAll();
 
             System.out.println("\nThank you for using PetCare!");
 

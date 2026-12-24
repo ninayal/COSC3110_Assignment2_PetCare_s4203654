@@ -1,115 +1,77 @@
 package petcare.ui;
 
-/**
- * Controls the main menu and opens the different PetCare menus.
- *
- * @author Lam Thanh Yen Nhi - s4203654
- */
-
+import petcare.exception.AuthenticationException;
+import petcare.model.Role;
+import petcare.model.User;
 import petcare.service.AppointmentService;
+import petcare.service.AuditService;
+import petcare.service.AuthService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
 import petcare.service.ReportService;
 import java.util.Scanner;
 
+/**
+ * Shows the login screen and then the menu for the user's role.
+ *
+ * @author Lam Thanh Yen Nhi - s4203654
+ */
 public class ConsoleMenu {
 
-    private static final String DIVIDER =
-            "------------------------------------------------";
-
+    private final AuthService auth;
+    private final ConsolePrompts prompts;
     private final OwnerMenu ownerMenu;
     private final PetMenu petMenu;
     private final AppointmentMenu appointmentMenu;
     private final DashboardMenu dashboardMenu;
-    private final Scanner scanner;
+    private final AuditMenu auditMenu;
+    private final OwnerPortalMenu ownerPortalMenu;
 
     public ConsoleMenu(
+            AuthService auth,
             OwnerService ownerService,
             PetService petService,
             AppointmentService appointmentService,
             ReportService reportService,
+            AuditService auditService,
             Scanner scanner
     ) {
-        this.scanner = scanner;
-        this.ownerMenu = new OwnerMenu(ownerService, scanner);
-        this.petMenu = new PetMenu(petService, ownerService, scanner);
+        this.auth = auth;
+        this.prompts = new ConsolePrompts(scanner);
+        this.ownerMenu = new OwnerMenu(auth, ownerService, scanner);
+        this.petMenu =
+                new PetMenu(auth, petService, ownerService, scanner);
         this.appointmentMenu =
-                new AppointmentMenu(appointmentService, scanner);
-        this.dashboardMenu = new DashboardMenu(reportService, scanner);
+                new AppointmentMenu(auth, appointmentService, scanner);
+        this.dashboardMenu = new DashboardMenu(reportService);
+        this.auditMenu = new AuditMenu(auth, auditService, scanner);
+        this.ownerPortalMenu = new OwnerPortalMenu(auth, ownerService,
+                petService, appointmentService, scanner);
     }
 
-    // Keeps showing the main menu until the user chooses to exit.
+    // Logging out returns to the login screen.
     public void start() {
-        boolean running = true;
+        displayBanner();
+        displayLogo();
 
-        while (running) {
-            displayMainMenu();
-
-            if (!scanner.hasNextLine()) {
-                break;
-            }
-
-            String choice = scanner.nextLine().trim();
-
-            switch (choice) {
-                case "1" -> ownerMenu.show();
-                case "2" -> petMenu.show();
-                case "3" -> appointmentMenu.show();
-                case "4" -> dashboardMenu.show();
-                case "5" -> running = false;
-                default -> displayInvalidChoice();
-            }
+        while (login()) {
+            showRoleMenu();
+            auth.logout();
+            System.out.println(ConsoleColors.success("Logged out."));
         }
     }
 
-    // Prints the main menu and its available options.
-    private void displayMainMenu() {
-        System.out.println();
-        displayLogo();
-        displayDivider();
-
-        System.out.println(ConsoleColors.heading("  MAIN MENU"));
-
-        displayDivider();
-
-        displayMenuOption(
-                "1.",
-                "Owner Directory",
-                "Manage registered owner profiles"
-        );
-
-        displayMenuOption(
-                "2.",
-                "Pet Records",
-                "Register and maintain clinic pets"
-        );
-
-        displayMenuOption(
-                "3.",
-                "Appointments",
-                "Bookings, documents, status and priority"
-        );
-
-        displayMenuOption(
-                "4.",
-                "Clinic Dashboard",
-                "Triage queue and wellness plan alerts"
-        );
-
-        System.out.println();
-        System.out.println(
-                ConsoleColors.option("5.", "Exit")
-        );
-
-        displayDivider();
-
-        System.out.print(
-                ConsoleColors.prompt("  Select an option [1-5]: ")
-        );
+    private void displayBanner() {
+        System.out.println("=======================================");
+        System.out.println("COSC3110/3111 VETERINARY CLINIC SYSTEM");
+        System.out.println(" Student ID: s4203654");
+        System.out.println(" Student Name: Lam Thanh Yen Nhi");
+        System.out.println("=======================================");
     }
 
     // Displays the small cat logo and the application name.
     private void displayLogo() {
+        System.out.println();
         System.out.println(
                 ConsoleColors.title("             /\\_/\\\\")
         );
@@ -125,33 +87,53 @@ public class ConsoleMenu {
         );
     }
 
-    // Prints one menu option with a short description underneath.
-    private void displayMenuOption(
-            String number,
-            String title,
-            String description
-    ) {
-        System.out.println();
-        System.out.println(
-                "  " + ConsoleColors.option(number, title)
-        );
-        System.out.println(
-                "     " + ConsoleColors.description(description)
-        );
+    // Returns false when the user wants to close the program.
+    private boolean login() {
+        while (true) {
+            System.out.println();
+            System.out.println(ConsoleColors.heading("--- Log In ---"));
+
+            String username = prompts.readInput(
+                    ConsoleColors.prompt("Username (or 'exit' to quit): "));
+
+            if (prompts.isEndOfInput() || username.equalsIgnoreCase("exit")) {
+                return false;
+            }
+
+            String password = prompts.readInput(
+                    ConsoleColors.prompt("Password: "));
+
+            try {
+                auth.login(username, password);
+                return true;
+            } catch (AuthenticationException e) {
+                prompts.displayError(e);
+            }
+        }
     }
 
-    // Uses the same divider throughout the menu.
-    private void displayDivider() {
-        System.out.println(ConsoleColors.divider(DIVIDER));
-    }
+    private void showRoleMenu() {
+        User user = auth.getCurrentUser();
 
-    // Shows a message if the user enters an option that does not exist.
-    private void displayInvalidChoice() {
-        System.out.println();
-        System.out.println(
-                ConsoleColors.error(
-                        "Invalid choice. Please select an option from 1 to 5."
-                )
-        );
+        if (user.getRole() == Role.OWNER) {
+            ownerPortalMenu.show();
+            return;
+        }
+
+        // Each subclass of User prints its own dashboard heading.
+        new ActionMenu(auth, prompts, user::displayDashboard, "Log Out")
+                .add("Owner Directory", ownerMenu::show,
+                        Role.MANAGER, Role.RECEPTIONIST)
+                .add("Pet Records", petMenu::show,
+                        Role.MANAGER, Role.VET, Role.RECEPTIONIST)
+                .add("Appointments", appointmentMenu::show,
+                        Role.MANAGER, Role.VET, Role.RECEPTIONIST)
+                .add("Triage Queue", dashboardMenu::showTriageQueue,
+                        Role.MANAGER, Role.VET)
+                .add("Wellness Plan Alerts",
+                        dashboardMenu::showWellnessPlanAlerts,
+                        Role.MANAGER, Role.RECEPTIONIST)
+                .add("Audit Log", auditMenu::show, Role.MANAGER)
+                .show();
     }
 }

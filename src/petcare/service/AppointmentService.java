@@ -5,9 +5,12 @@ import petcare.exception.EntityConstraintException;
 import petcare.exception.EntityNotFoundException;
 import petcare.exception.InvalidAppointmentDateException;
 import petcare.exception.InvalidStatusTransitionException;
+import petcare.exception.UnauthorizedAccessException;
 import petcare.model.Appointment;
+import petcare.model.AuditAction;
 import petcare.model.Owner;
 import petcare.model.Pet;
+import petcare.model.Role;
 import petcare.model.User;
 import petcare.model.Veterinarian;
 import petcare.repository.AppointmentManageable;
@@ -15,6 +18,7 @@ import petcare.repository.UserManageable;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -29,30 +33,47 @@ public class AppointmentService {
     private final OwnerService ownerService;
     private final PetService petService;
     private final PricingService pricing;
+    private final AuthService auth;
+    private final AuditService audit;
 
     public AppointmentService(
             AppointmentManageable appointments,
             UserManageable users,
             OwnerService ownerService,
             PetService petService,
-            PricingService pricing
+            PricingService pricing,
+            AuthService auth,
+            AuditService audit
     ) {
         this.appointments = appointments;
         this.users = users;
         this.ownerService = ownerService;
         this.petService = petService;
         this.pricing = pricing;
+        this.auth = auth;
+        this.audit = audit;
     }
 
     public List<Appointment> getAllAppointments() {
+        auth.require(Role.MANAGER, Role.VET, Role.RECEPTIONIST);
         return appointments.getAll();
     }
 
-    public Appointment findAppointmentById(String appointmentId) {
-        return appointments.getById(appointmentId);
+    // The logged in owner's billing history, newest first.
+    public List<Appointment> getOwnAppointments() {
+        Owner owner = ownerService.getOwnProfile();
+
+        return appointments.filter(appointment -> appointment.getOwnerId()
+                        .equals(owner.getOwnerId()))
+                .stream()
+                .sorted(Comparator
+                        .comparing(Appointment::getAppointmentDate)
+                        .reversed())
+                .toList();
     }
 
     public List<Veterinarian> getActiveVeterinarians() {
+        auth.require(Role.MANAGER, Role.VET, Role.RECEPTIONIST);
         ArrayList<Veterinarian> vets = new ArrayList<>();
 
         for (User user : users.getAll()) {
@@ -68,6 +89,7 @@ public class AppointmentService {
             String id, String ownerId, String microchipNumber,
             String vetId, LocalDateTime appointmentDate,
             String priority, double baseFee) {
+        auth.require(Role.MANAGER, Role.RECEPTIONIST);
         LocalDateTime bookingDate =
                 LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         Pet pet = petService.findPetByMicrochip(microchipNumber);
@@ -101,6 +123,7 @@ public class AppointmentService {
                 appointmentDate, priority, baseFee,
                 pricing.getPriorityFee(baseFee, priority));
         appointments.add(appointment);
+        audit.record(AuditAction.ADD, id);
         return appointment;
     }
 
@@ -126,7 +149,7 @@ public class AppointmentService {
 
     public void updateAppointmentStatus(
             String appointmentId, String newStatus) {
-        Appointment appointment = requireAppointment(appointmentId);
+        Appointment appointment = requireOwnCase(appointmentId);
 
         if ("InTreatment".equals(newStatus)) {
             appointment.startTreatment();
@@ -137,6 +160,7 @@ public class AppointmentService {
             throw new InvalidStatusTransitionException(
                     "Status can only move forward one step.");
         }
+        audit.record(AuditAction.STATUS_CHANGE, appointmentId);
     }
 
     // The discount uses the tier the owner had before this visit.
@@ -159,20 +183,23 @@ public class AppointmentService {
 
     public void upgradeAppointmentPriority(
             String appointmentId, String newPriority) {
+        auth.require(Role.MANAGER, Role.RECEPTIONIST);
         Appointment appointment = requireAppointment(appointmentId);
 
         appointment.checkPriorityUpgrade(newPriority);
         appointment.upgradePriority(newPriority, pricing.getPriorityFee(
                 appointment.getBaseFee(), newPriority));
         appointments.update(appointment);
+        audit.record(AuditAction.PRIORITY_CHANGE, appointmentId);
     }
 
     public void addAppointmentDocument(
             String appointmentId, String documentName) {
-        Appointment appointment = requireAppointment(appointmentId);
+        Appointment appointment = requireOwnCase(appointmentId);
 
         appointment.addDocument(documentName);
         appointments.update(appointment);
+        audit.record(AuditAction.DOCUMENT_ADDED, appointmentId);
     }
 
     // Works out every owner's spending after the data is loaded.
@@ -189,11 +216,32 @@ public class AppointmentService {
         }
     }
 
+    // Staff can read any appointment, an owner only their own.
     public Appointment requireAppointment(String appointmentId) {
+        User user = auth.getCurrentUser();
         Appointment appointment = appointments.getById(appointmentId);
 
         if (appointment == null) {
             throw new EntityNotFoundException("Appointment not found.");
+        }
+        if (user instanceof Owner owner
+                && !owner.getOwnerId().equals(appointment.getOwnerId())) {
+            throw new UnauthorizedAccessException(
+                    "You can only view your own appointments.");
+        }
+        return appointment;
+    }
+
+    // Vets may only change the appointments assigned to them.
+    private Appointment requireOwnCase(String appointmentId) {
+        auth.require(Role.MANAGER, Role.VET);
+        Appointment appointment = requireAppointment(appointmentId);
+
+        if (auth.getCurrentUser() instanceof Veterinarian vet
+                && !vet.getStaffId()
+                .equals(appointment.getAssignedVetId())) {
+            throw new UnauthorizedAccessException(
+                    "This appointment is assigned to another veterinarian.");
         }
         return appointment;
     }

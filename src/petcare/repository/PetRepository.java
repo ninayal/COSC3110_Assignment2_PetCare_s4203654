@@ -70,7 +70,8 @@ public class PetRepository implements PetManageable {
         save();
     }
 
-    private void save() {
+    @Override
+    public void save() {
         try {
             fileHandler.savePets(items);
         } catch (IOException e) {

@@ -3,8 +3,10 @@ package petcare.service;
 import petcare.exception.DuplicateEntityException;
 import petcare.exception.EntityConstraintException;
 import petcare.exception.EntityNotFoundException;
+import petcare.model.AuditAction;
 import petcare.model.Owner;
 import petcare.model.Pet;
+import petcare.model.Role;
 import petcare.model.User;
 import petcare.model.UserStatus;
 import petcare.repository.PetManageable;
@@ -22,19 +24,26 @@ public class OwnerService {
     private final UserManageable users;
     private final PetManageable pets;
     private final PricingService pricing;
+    private final AuthService auth;
+    private final AuditService audit;
 
     public OwnerService(
             UserManageable users,
             PetManageable pets,
-            PricingService pricing
+            PricingService pricing,
+            AuthService auth,
+            AuditService audit
     ) {
         this.users = users;
         this.pets = pets;
         this.pricing = pricing;
+        this.auth = auth;
+        this.audit = audit;
     }
 
     // Returns active owners only.
     public List<Owner> getAllOwners() {
+        auth.require(Role.MANAGER, Role.RECEPTIONIST);
         ArrayList<Owner> owners = new ArrayList<>();
 
         for (User user : users.getAll()) {
@@ -56,7 +65,7 @@ public class OwnerService {
     }
 
     // Includes inactive owners, whose history still counts.
-    public Owner findAnyOwnerById(String ownerId) {
+    Owner findAnyOwnerById(String ownerId) {
         for (User user : users.getAll()) {
             if (user instanceof Owner owner
                     && owner.getOwnerId().equals(ownerId)) {
@@ -77,11 +86,18 @@ public class OwnerService {
         }
     }
 
+    // An owner can only ever get their own record from here.
+    public Owner getOwnProfile() {
+        auth.require(Role.OWNER);
+        return (Owner) auth.getCurrentUser();
+    }
+
     public LoyaltyTier getLoyaltyTier(Owner owner) {
         return pricing.getTier(owner.getTotalDischargedSpending());
     }
 
     public void addOwner(Owner owner) {
+        auth.require(Role.MANAGER, Role.RECEPTIONIST);
         boolean ownerIdTaken = !users.filter(user ->
                         user instanceof Owner other
                                 && other.getOwnerId().equals(owner.getOwnerId()))
@@ -92,11 +108,13 @@ public class OwnerService {
         }
         checkUsername(owner.getUsername(), null);
         users.add(owner);
+        audit.record(AuditAction.ADD, owner.getOwnerId());
     }
 
     public void updateOwner(
             String ownerId, String username, String password,
             String fullName, String email, String phoneNumber) {
+        auth.require(Role.MANAGER, Role.RECEPTIONIST);
         Owner owner = requireOwner(ownerId);
 
         // Validate everything first so a bad value changes nothing.
@@ -110,10 +128,12 @@ public class OwnerService {
         owner.setEmail(checked.getEmail());
         owner.setPhoneNumber(checked.getPhoneNumber());
         users.update(owner);
+        audit.record(AuditAction.UPDATE, ownerId);
     }
 
     // Soft delete: the owner stays on file but becomes inactive.
     public void deleteOwner(String ownerId) {
+        auth.require(Role.MANAGER);
         Owner owner = requireOwner(ownerId);
 
         boolean hasActivePet = !pets.filter(pet ->
@@ -125,6 +145,7 @@ public class OwnerService {
                     "Cannot delete an owner who has active pets.");
         }
         users.softDelete(owner.getUserId());
+        audit.record(AuditAction.SOFT_DELETE, ownerId);
     }
 
     public String getNextUserId() {

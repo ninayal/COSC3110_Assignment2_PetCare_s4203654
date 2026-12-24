@@ -2,6 +2,7 @@ package petcare.service;
 
 import petcare.model.Appointment;
 import petcare.model.Pet;
+import petcare.model.Role;
 import petcare.repository.AppointmentManageable;
 import petcare.repository.PetManageable;
 import java.time.LocalDateTime;
@@ -19,15 +20,21 @@ public class ReportService {
 
     private final AppointmentManageable appointments;
     private final PetManageable pets;
+    private final AuthService auth;
 
     public ReportService(
-            AppointmentManageable appointments, PetManageable pets) {
+            AppointmentManageable appointments,
+            PetManageable pets,
+            AuthService auth
+    ) {
         this.appointments = appointments;
         this.pets = pets;
+        this.auth = auth;
     }
 
     // Emergency first, then by appointment date.
     public List<Appointment> getTriageQueue() {
+        auth.require(Role.MANAGER, Role.VET);
         Comparator<Appointment> order = Comparator
                 .comparingInt((Appointment a) -> priorityRank(a.getPriority()))
                 .thenComparing(Appointment::getAppointmentDate);
@@ -38,6 +45,7 @@ public class ReportService {
     }
 
     public List<Pet> getUpcomingWellnessPlanAlerts() {
+        auth.require(Role.MANAGER, Role.RECEPTIONIST);
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime end = now.plusDays(WELLNESS_ALERT_DAYS);
 
@@ -48,6 +56,7 @@ public class ReportService {
     }
 
     public List<Pet> getExpiredWellnessPlans() {
+        auth.require(Role.MANAGER, Role.RECEPTIONIST);
         LocalDateTime now = LocalDateTime.now();
 
         return activePetsByExpiry().stream()

@@ -12,9 +12,10 @@ import petcare.model.Dog;
 import petcare.model.ExoticPet;
 import petcare.model.Owner;
 import petcare.model.Pet;
+import petcare.model.Role;
+import petcare.service.AuthService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Scanner;
@@ -24,62 +25,36 @@ public class PetMenu {
     private static final String DIVIDER =
             "------------------------------------------------";
 
+    private final AuthService auth;
     private final PetService petService;
     private final OwnerService ownerService;
     private final ConsolePrompts prompts;
 
-    public PetMenu(PetService petService, OwnerService ownerService, Scanner scanner) {
+    public PetMenu(
+            AuthService auth, PetService petService,
+            OwnerService ownerService, Scanner scanner) {
+        this.auth = auth;
         this.petService = petService;
         this.ownerService = ownerService;
         this.prompts = new ConsolePrompts(scanner);
     }
 
-    // Keeps showing the pet menu until the user goes back.
+    // The menu lists only what the current role may do.
     public void show() {
-        boolean running = true;
-
-        while (running && !prompts.isEndOfInput()) {
-            displayMenu();
-
-            String choice = prompts.readInput(
-                    ConsoleColors.prompt("Select an option [1-6]: ")
-            );
-
-            switch (choice) {
-                case "1" -> addPet();
-                case "2" -> viewAllPets();
-                case "3" -> searchPet();
-                case "4" -> updatePet();
-                case "5" -> deletePet();
-                case "6" -> running = false;
-                default -> prompts.displayInvalidChoice();
-            }
-        }
-    }
-
-    // Prints the pet menu options.
-    private void displayMenu() {
-        System.out.println();
-        System.out.println(
-                ConsoleColors.heading("  PET RECORDS")
-        );
-        displayDivider();
-
-        displayOption("1.", "Register Pet");
-        displayOption("2.", "View All Pets");
-        displayOption("3.", "Search Pet");
-        displayOption("4.", "Update Pet");
-        displayOption("5.", "Deactivate Pet");
-        displayOption("6.", "Back to Main Menu");
-
-        displayDivider();
-    }
-
-    // Displays one menu option.
-    private void displayOption(String number, String text) {
-        System.out.println(
-                "  " + ConsoleColors.option(number, text)
-        );
+        new ActionMenu(auth, prompts,
+                () -> System.out.println(
+                        ConsoleColors.heading("  PET RECORDS")),
+                "Back")
+                .add("Register Pet", this::addPet,
+                        Role.MANAGER, Role.RECEPTIONIST)
+                .add("View All Pets", this::viewAllPets,
+                        Role.MANAGER, Role.VET, Role.RECEPTIONIST)
+                .add("Search Pet", this::searchPet,
+                        Role.MANAGER, Role.VET, Role.RECEPTIONIST)
+                .add("Update Pet", this::updatePet,
+                        Role.MANAGER, Role.RECEPTIONIST)
+                .add("Deactivate Pet", this::deletePet, Role.MANAGER)
+                .show();
     }
 
     // Registers a new pet and links it to an existing owner.

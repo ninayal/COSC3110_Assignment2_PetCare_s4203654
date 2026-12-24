@@ -18,6 +18,9 @@ public interface CrudRepository<T> {
     /** Returns the record with this ID, or null if there is none. */
     T getById(String id);
 
+    /** Writes every record to file. */
+    void save();
+
     List<T> getAll();
 
     /** Returns the records that match the condition. */

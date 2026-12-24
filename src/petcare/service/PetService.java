@@ -5,8 +5,10 @@ import petcare.exception.EntityConstraintException;
 import petcare.exception.EntityNotFoundException;
 import petcare.exception.InvalidInputException;
 import petcare.model.Appointment;
+import petcare.model.AuditAction;
 import petcare.model.Owner;
 import petcare.model.Pet;
+import petcare.model.Role;
 import petcare.repository.AppointmentManageable;
 import petcare.repository.PetManageable;
 import java.time.LocalDateTime;
@@ -22,23 +24,39 @@ public class PetService {
     private final PetManageable pets;
     private final AppointmentManageable appointments;
     private final OwnerService ownerService;
+    private final AuthService auth;
+    private final AuditService audit;
 
     public PetService(
             PetManageable pets,
             AppointmentManageable appointments,
-            OwnerService ownerService
+            OwnerService ownerService,
+            AuthService auth,
+            AuditService audit
     ) {
         this.pets = pets;
         this.appointments = appointments;
         this.ownerService = ownerService;
+        this.auth = auth;
+        this.audit = audit;
     }
 
     public List<Pet> getAllPets() {
+        auth.require(Role.MANAGER, Role.VET, Role.RECEPTIONIST);
         return pets.filter(Pet::isActive);
+    }
+
+    // The logged in owner's own pets.
+    public List<Pet> getOwnPets() {
+        Owner owner = ownerService.getOwnProfile();
+
+        return pets.filter(pet -> pet.isActive()
+                && pet.getOwnerId().equals(owner.getOwnerId()));
     }
 
     // Returns null if there is no active pet with this microchip.
     public Pet findPetByMicrochip(String microchipNumber) {
+        auth.require(Role.MANAGER, Role.VET, Role.RECEPTIONIST);
         Pet pet = pets.getById(microchipNumber);
         return pet != null && pet.isActive() ? pet : null;
     }
@@ -49,6 +67,7 @@ public class PetService {
     }
 
     public void addPet(Pet pet) {
+        auth.require(Role.MANAGER, Role.RECEPTIONIST);
         Owner owner = ownerService.findOwnerById(pet.getOwnerId());
 
         if (owner == null) {
@@ -60,10 +79,12 @@ public class PetService {
         }
         pets.add(pet);
         owner.addPet(pet);
+        audit.record(AuditAction.ADD, pet.getMicrochipNumber());
     }
 
     public void updatePet(
             String microchipNumber, String name, LocalDateTime expiryDate) {
+        auth.require(Role.MANAGER, Role.RECEPTIONIST);
         Pet pet = requirePet(microchipNumber);
 
         if (expiryDate == null) {
@@ -81,10 +102,12 @@ public class PetService {
         pet.setName(name);
         pet.setWellnessPlanExpiryDate(expiryDate);
         pets.update(pet);
+        audit.record(AuditAction.UPDATE, microchipNumber);
     }
 
     // Soft delete: blocked while the pet has an unfinished appointment.
     public void deletePet(String microchipNumber) {
+        auth.require(Role.MANAGER);
         requirePet(microchipNumber);
 
         if (!openAppointments(microchipNumber).isEmpty()) {
@@ -92,6 +115,7 @@ public class PetService {
                     "Cannot delete a pet with appointments not yet discharged.");
         }
         pets.softDelete(microchipNumber);
+        audit.record(AuditAction.SOFT_DELETE, microchipNumber);
     }
 
     private List<Appointment> openAppointments(String microchipNumber) {
