@@ -168,6 +168,11 @@ public class DashboardMenu {
 
         displayDetail("Pet name", pet.getName());
         displayDetail("Microchip", pet.getMicrochipNumber());
+        displayDetail("Species", pet.getSpecies());
+        displayDetail(
+                "Care complexity",
+                String.valueOf(pet.getCareComplexityFactor())
+        );
         displayDetail("Owner ID", pet.getOwnerId());
         displayDetail(
                 "Expiry date",

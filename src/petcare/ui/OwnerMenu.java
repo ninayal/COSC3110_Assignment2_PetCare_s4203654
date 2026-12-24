@@ -6,8 +6,10 @@ package petcare.ui;
  * @author Lam Thanh Yen Nhi - s4203654
  */
 
+import petcare.exception.PetCareException;
 import petcare.manager.ClinicManager;
 import petcare.model.Owner;
+import petcare.model.UserStatus;
 
 import java.util.ArrayList;
 import java.util.Scanner;
@@ -96,14 +98,27 @@ public class OwnerMenu {
                     ConsoleColors.prompt("Enter phone number: ")
             );
 
-            Owner owner = new Owner(id, name, phone);
+            String email = prompts.readInput(
+                    ConsoleColors.prompt("Enter email: ")
+            );
+
+            String username = prompts.readInput(
+                    ConsoleColors.prompt("Enter username: ")
+            );
+
+            String password = prompts.readInput(
+                    ConsoleColors.prompt("Enter initial password: ")
+            );
+
+            Owner owner = new Owner(manager.getNextUserId(), username,
+                    password, name, email, UserStatus.ACTIVE, id, phone);
             manager.addOwner(owner);
 
             System.out.println(
                     ConsoleColors.success("Owner added successfully.")
             );
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | PetCareException e) {
             prompts.displayError(e);
         }
     }
@@ -158,12 +173,20 @@ public class OwnerMenu {
     private void displayOwnerDetails(Owner owner) {
         displayDivider();
 
-        displayDetail("Owner ID", owner.getId());
+        displayDetail("Owner ID", owner.getOwnerId());
         displayDetail("Full name", owner.getFullName());
         displayDetail("Phone number", owner.getPhoneNumber());
+        displayDetail("Email", owner.getEmail());
+        displayDetail("Username", owner.getUsername());
+        displayDetail("Account status", owner.getStatus().name());
+        displayDetail("Pets", String.valueOf(owner.getPets().size()));
+        displayDetail(
+                "Total discharged spending (VND)",
+                String.format("%.2f", owner.getTotalDischargedSpending())
+        );
     }
 
-    // Updates an owner's name and phone number.
+    // Updates an owner's contact and login details.
     private void updateOwner() {
         try {
             displaySectionTitle("Update Owner");
@@ -194,13 +217,26 @@ public class OwnerMenu {
                     ConsoleColors.prompt("Enter new phone number: ")
             );
 
-            manager.updateOwner(id, name, phone);
+            String email = prompts.readInput(
+                    ConsoleColors.prompt("Enter new email: ")
+            );
+
+            String username = prompts.readInput(
+                    ConsoleColors.prompt("Enter new username: ")
+            );
+
+            String password = prompts.readInput(
+                    ConsoleColors.prompt("Enter new password: ")
+            );
+
+            manager.updateOwner(
+                    id, username, password, name, email, phone);
 
             System.out.println(
                     ConsoleColors.success("Owner updated successfully.")
             );
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | PetCareException e) {
             prompts.displayError(e);
         }
     }
@@ -238,7 +274,7 @@ public class OwnerMenu {
                     ConsoleColors.success("Owner deleted successfully.")
             );
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | PetCareException e) {
             prompts.displayError(e);
         }
     }

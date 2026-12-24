@@ -1,41 +1,59 @@
 package petcare.model;
 
+import petcare.exception.InvalidInputException;
+
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
- * Represents a pet registered with the clinic.
+ * Base class for every pet registered with the clinic.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-public class Pet {
+public abstract class Pet {
 
     private final String microchipNumber;
     private final String ownerId;
 
     private String name;
-    private String species;
     private LocalDateTime wellnessPlanExpiryDate;
+    private boolean active;
 
-    // Creates a pet after checking the supplied information.
-    public Pet(
+    protected Pet(
             String microchipNumber,
             String name,
-            String species,
             String ownerId,
-            LocalDateTime wellnessPlanExpiryDate
+            LocalDateTime wellnessPlanExpiryDate,
+            boolean active
     ) {
-        validateMicrochipNumber(microchipNumber);
-        validateOwnerId(ownerId);
+        if (microchipNumber == null
+                || !microchipNumber.matches("[0-9]{10}")) {
+            throw new InvalidInputException(
+                    "Microchip number must contain exactly 10 digits.");
+        }
+        if (ownerId == null || !ownerId.matches("o-[0-9]{7}")) {
+            throw new InvalidInputException("Invalid owner ID.");
+        }
 
         this.microchipNumber = microchipNumber;
         this.ownerId = ownerId;
+        this.active = active;
 
         setName(name);
-        setSpecies(species);
         setWellnessPlanExpiryDate(wellnessPlanExpiryDate);
     }
 
-    // Getters
+    /** Returns how much care this pet needs. It never changes a fee. */
+    public abstract double getCareComplexityFactor();
+
+    /** Returns the species shown in records and searches. */
+    public abstract String getSpecies();
+
+    /** Returns the type tag used in pets.txt. */
+    public abstract String getTypeTag();
+
+    /** Returns the values that only this type of pet has. */
+    public abstract List<String> getTypeDetails();
 
     public String getMicrochipNumber() {
         return microchipNumber;
@@ -43,10 +61,6 @@ public class Pet {
 
     public String getName() {
         return name;
-    }
-
-    public String getSpecies() {
-        return species;
     }
 
     public String getOwnerId() {
@@ -57,68 +71,36 @@ public class Pet {
         return wellnessPlanExpiryDate;
     }
 
-    // Setters
+    public boolean isActive() {
+        return active;
+    }
 
-    // Updates the pet's name.
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
     public void setName(String name) {
-        validateTextField(name, "Pet name");
-        this.name = name.trim();
+        this.name = requireText(name, "Pet name");
     }
 
-    // Updates the pet's species.
-    public void setSpecies(String species) {
-        validateTextField(species, "Species");
-        this.species = species.trim();
-    }
-
-    // Updates the wellness plan expiry date.
     public void setWellnessPlanExpiryDate(LocalDateTime expiryDate) {
-        validateExpiryDate(expiryDate);
+        if (expiryDate == null) {
+            throw new InvalidInputException(
+                    "Wellness plan expiry date cannot be empty.");
+        }
         this.wellnessPlanExpiryDate = expiryDate;
     }
 
-    // Private validation methods
-
-    // Checks that the microchip number contains exactly 10 digits.
-    private static void validateMicrochipNumber(String microchipNumber) {
-        if (microchipNumber == null
-                || !microchipNumber.matches("[0-9]{10}")) {
-            throw new IllegalArgumentException(
-                    "Microchip number must contain exactly 10 digits."
-            );
-        }
-    }
-
-    // Checks that the owner ID uses the required format.
-    private static void validateOwnerId(String ownerId) {
-        if (ownerId == null || !ownerId.matches("o-[0-9]{7}")) {
-            throw new IllegalArgumentException("Invalid owner ID.");
-        }
-    }
-
-    // Checks that text fields are not empty or invalid for file storage.
-    private static void validateTextField(String value, String fieldName) {
+    // Checks that text fields are not empty and will not break the file.
+    protected static String requireText(String value, String fieldName) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(
-                    fieldName + " cannot be empty."
-            );
+            throw new InvalidInputException(fieldName + " cannot be empty.");
         }
-
-        if (value.contains("|")
-                || value.contains("\n")
-                || value.contains("\r")) {
-            throw new IllegalArgumentException(
-                    fieldName + " contains invalid characters."
-            );
+        if (value.contains("|") || value.contains(";")
+                || value.contains("\n") || value.contains("\r")) {
+            throw new InvalidInputException(
+                    fieldName + " cannot contain | ; or line breaks.");
         }
-    }
-
-    // Checks that the wellness plan expiry date is provided.
-    private static void validateExpiryDate(LocalDateTime expiryDate) {
-        if (expiryDate == null) {
-            throw new IllegalArgumentException(
-                    "Wellness plan expiry date cannot be null."
-            );
-        }
+        return value.trim();
     }
 }

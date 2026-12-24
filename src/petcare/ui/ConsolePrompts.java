@@ -147,7 +147,7 @@ final class ConsolePrompts {
     }
 
     // Shows an error message returned by input checking or the manager.
-    void displayError(IllegalArgumentException e) {
+    void displayError(RuntimeException e) {
         System.out.println(
                 ConsoleColors.error("Error: " + e.getMessage())
         );

@@ -1,5 +1,8 @@
 package petcare.persistence;
 
+import petcare.model.Cat;
+import petcare.model.Dog;
+import petcare.model.ExoticPet;
 import petcare.model.Owner;
 import petcare.model.Pet;
 
@@ -38,7 +41,7 @@ public class PetFileHandler {
                 );
             }
 
-            validOwnerIds.add(owner.getId());
+            validOwnerIds.add(owner.getOwnerId());
         }
 
         ArrayList<Pet> pets = new ArrayList<>();
@@ -85,28 +88,50 @@ public class PetFileHandler {
         return pets;
     }
 
-    // Reads one pet record and checks its details.
+    // Factory method: the type tag decides which subclass is created.
+    // Format: TYPE|microchip|name|ownerId|expiry|active|type details
     private Pet parsePet(String line, Set<String> validOwnerIds) {
         String[] data = line.split("\\|", -1);
 
-        if (data.length != 5) {
+        if (data.length < 7) {
             throw new IllegalArgumentException("Invalid pet data format.");
         }
 
-        String microchipNumber = data[0].trim();
-        String name = data[1].trim();
-        String species = data[2].trim();
-        String ownerId = data[3].trim();
+        String type = data[0];
+        String microchipNumber = data[1];
+        String name = data[2];
+        String ownerId = data[3];
 
         if (!validOwnerIds.contains(ownerId)) {
             throw new IllegalArgumentException("Owner does not exist.");
         }
 
-        LocalDateTime expiryDate = LocalDateTime.parse(data[4].trim());
+        LocalDateTime expiryDate = LocalDateTime.parse(data[4]);
+        boolean active = parseBoolean(data[5]);
+        int expectedLength = "EXOTIC".equals(type) ? 8 : 7;
 
-        return new Pet(
-                microchipNumber, name, species, ownerId, expiryDate
-        );
+        if (data.length != expectedLength) {
+            throw new IllegalArgumentException("Invalid pet data format.");
+        }
+
+        return switch (type) {
+            case "DOG" -> new Dog(microchipNumber, name, ownerId,
+                    expiryDate, active, data[6]);
+            case "CAT" -> new Cat(microchipNumber, name, ownerId,
+                    expiryDate, active, parseBoolean(data[6]));
+            case "EXOTIC" -> new ExoticPet(microchipNumber, name, ownerId,
+                    expiryDate, active, data[6], parseBoolean(data[7]));
+            default -> throw new IllegalArgumentException(
+                    "Unknown pet type: " + type);
+        };
+    }
+
+    // Only accepts true or false.
+    private boolean parseBoolean(String value) {
+        if (!"true".equals(value) && !"false".equals(value)) {
+            throw new IllegalArgumentException("Expected true or false.");
+        }
+        return Boolean.parseBoolean(value);
     }
 
     // Saves all pets to the text file.
@@ -131,11 +156,14 @@ public class PetFileHandler {
                 );
             }
 
-            String line = microchipNumber + "|"
-                    + pet.getName() + "|"
-                    + pet.getSpecies() + "|"
-                    + pet.getOwnerId() + "|"
-                    + pet.getWellnessPlanExpiryDate();
+            String line = String.join("|",
+                    pet.getTypeTag(),
+                    microchipNumber,
+                    pet.getName(),
+                    pet.getOwnerId(),
+                    pet.getWellnessPlanExpiryDate().toString(),
+                    String.valueOf(pet.isActive()),
+                    String.join("|", pet.getTypeDetails()));
 
             lines.add(line);
         }

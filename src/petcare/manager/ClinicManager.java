@@ -3,6 +3,9 @@ package petcare.manager;
 import petcare.model.Appointment;
 import petcare.model.Owner;
 import petcare.model.Pet;
+import petcare.model.Staff;
+import petcare.model.User;
+import petcare.model.UserStatus;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -26,6 +29,7 @@ public class ClinicManager {
 
     private static final int WELLNESS_ALERT_DAYS = 30;
 
+    private final ArrayList<Staff> staffMembers;
     private final ArrayList<Owner> owners;
     private final ArrayList<Pet> pets;
     private final ArrayList<Appointment> appointments;
@@ -34,6 +38,7 @@ public class ClinicManager {
      * Creates the lists used to store clinic records.
      */
     public ClinicManager() {
+        staffMembers = new ArrayList<>();
         owners = new ArrayList<>();
         pets = new ArrayList<>();
         appointments = new ArrayList<>();
@@ -53,7 +58,7 @@ public class ClinicManager {
         }
 
         for (Owner owner : owners) {
-            if (owner.getId().equals(ownerId)) {
+            if (owner.getOwnerId().equals(ownerId)) {
                 return owner;
             }
         }
@@ -78,19 +83,24 @@ public class ClinicManager {
             throw new IllegalArgumentException("Owner cannot be null.");
         }
 
-        if (findOwnerById(owner.getId()) != null) {
+        if (findOwnerById(owner.getOwnerId()) != null) {
             throw new IllegalArgumentException("Owner ID already exists.");
+        }
+
+        if (isUsernameTaken(owner.getUsername(), null)) {
+            throw new IllegalArgumentException("Username already exists.");
         }
 
         owners.add(owner);
     }
 
     /**
-     * Updates an owner's details.
+     * Updates an owner's details and login details.
      *
      */
     public void updateOwner(
-            String ownerId, String fullName, String phoneNumber) {
+            String ownerId, String username, String password,
+            String fullName, String email, String phoneNumber) {
         Owner owner = findOwnerById(ownerId);
 
         if (owner == null) {
@@ -98,10 +108,61 @@ public class ClinicManager {
         }
 
         // Validate new information before modifying the existing owner.
-        Owner validatedOwner = new Owner(ownerId, fullName, phoneNumber);
+        Owner checked = new Owner(owner.getUserId(), username, password,
+                fullName, email, UserStatus.ACTIVE, ownerId, phoneNumber);
 
-        owner.setFullName(validatedOwner.getFullName());
-        owner.setPhoneNumber(validatedOwner.getPhoneNumber());
+        if (isUsernameTaken(checked.getUsername(), owner)) {
+            throw new IllegalArgumentException("Username already exists.");
+        }
+
+        owner.setUsername(checked.getUsername());
+        owner.setPassword(checked.getPassword());
+        owner.setFullName(checked.getFullName());
+        owner.setEmail(checked.getEmail());
+        owner.setPhoneNumber(checked.getPhoneNumber());
+    }
+
+    /**
+     * Adds a staff account.
+     *
+     */
+    public void addStaff(Staff staff) {
+        staffMembers.add(staff);
+    }
+
+    /**
+     * Returns every account, staff first.
+     *
+     */
+    public ArrayList<User> getAllUsers() {
+        ArrayList<User> users = new ArrayList<>(staffMembers);
+        users.addAll(owners);
+        return users;
+    }
+
+    /**
+     * Returns the next unused user ID.
+     *
+     */
+    public String getNextUserId() {
+        int highest = 0;
+
+        for (User user : getAllUsers()) {
+            highest = Math.max(
+                    highest, Integer.parseInt(user.getUserId().substring(2)));
+        }
+
+        return String.format("u-%05d", highest + 1);
+    }
+
+    private boolean isUsernameTaken(String username, User ignored) {
+        for (User user : getAllUsers()) {
+            if (user != ignored && user.getUsername().equals(username)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -176,32 +237,30 @@ public class ClinicManager {
         }
 
         pets.add(pet);
+        findOwnerById(pet.getOwnerId()).addPet(pet);
     }
 
     /**
-     * Updates a pet's details.
+     * Updates a pet's name and wellness plan expiry date.
      *
      */
     public void updatePet(
-            String microchipNumber, String name, String species,
-            LocalDateTime expiryDate) {
+            String microchipNumber, String name, LocalDateTime expiryDate) {
         Pet pet = findPetByMicrochip(microchipNumber);
 
         if (pet == null) {
             throw new IllegalArgumentException("Pet not found.");
         }
 
-        // Validate all new pet information first.
-        Pet validatedPet = new Pet(
-                pet.getMicrochipNumber(), name, species,
-                pet.getOwnerId(), expiryDate
-        );
+        if (expiryDate == null) {
+            throw new IllegalArgumentException("Expiry date is required.");
+        }
 
         validatePetAppointmentDates(microchipNumber, expiryDate);
 
-        pet.setName(validatedPet.getName());
-        pet.setSpecies(validatedPet.getSpecies());
-        pet.setWellnessPlanExpiryDate(validatedPet.getWellnessPlanExpiryDate());
+        // setName checks the value before anything is changed.
+        pet.setName(name);
+        pet.setWellnessPlanExpiryDate(expiryDate);
     }
 
     /**
@@ -247,6 +306,7 @@ public class ClinicManager {
         }
 
         pets.remove(pet);
+        findOwnerById(pet.getOwnerId()).removePet(pet);
     }
 
     // =====================================
@@ -318,6 +378,15 @@ public class ClinicManager {
         validateAppointmentRelationships(appointment);
 
         appointments.add(appointment);
+        recordSpending(appointment);
+    }
+
+    // Adds the fee of a discharged appointment to the owner's total.
+    private void recordSpending(Appointment appointment) {
+        if (DISCHARGED.equals(appointment.getStatus())) {
+            findOwnerById(appointment.getOwnerId())
+                    .addDischargedSpending(appointment.getFee());
+        }
     }
 
     /**
@@ -386,6 +455,7 @@ public class ClinicManager {
         }
 
         appointment.updateStatus(newStatus);
+        recordSpending(appointment);
     }
 
     /**

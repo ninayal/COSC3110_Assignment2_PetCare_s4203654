@@ -345,7 +345,7 @@ public class AppointmentFileHandler {
     // Finds an owner using their ID.
     private Owner findOwner(List<Owner> owners, String ownerId) {
         for (Owner owner : owners) {
-            if (owner.getId().equals(ownerId)) {
+            if (owner.getOwnerId().equals(ownerId)) {
                 return owner;
             }
         }

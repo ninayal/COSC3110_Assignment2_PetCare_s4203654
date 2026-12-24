@@ -1,0 +1,26 @@
+MANAGER|u-00001|manager|manager123|Linh Tran|manager@petcare.vn|ACTIVE|s-00001|Mon-Fri 08:00-16:00
+VET|u-00002|vet.minh|vet123|Minh Nguyen|vet.minh@petcare.vn|ACTIVE|s-00002|Mon-Fri 08:00-16:00
+VET|u-00003|vet.anna|vet123|Anna Pham|vet.anna@petcare.vn|ACTIVE|s-00003|Tue-Sat 10:00-18:00
+RECEPTIONIST|u-00004|reception|front123|Mai Le|reception@petcare.vn|ACTIVE|s-00004|Mon-Fri 07:30-15:30
+VET|u-00005|vet.khoa|vet123|Khoa Vo|vet.khoa@petcare.vn|INACTIVE|s-00005|Mon-Wed 08:00-16:00
+RECEPTIONIST|u-00006|reception2|front123|Huy Do|reception2@petcare.vn|ACTIVE|s-00006|Sat-Sun 08:00-16:00
+OWNER|u-00007|john.smith|owner123|John Smith|john.smith@example.com|ACTIVE
+OWNER|u-00008|sarah.johnson|owner123|Sarah Johnson|sarah.johnson@example.com|ACTIVE
+OWNER|u-00009|david.brown|owner123|David Brown|david.brown@example.com|ACTIVE
+OWNER|u-00010|emily.wilson|owner123|Emily Wilson|emily.wilson@example.com|ACTIVE
+OWNER|u-00011|michael.taylor|owner123|Michael Taylor|michael.taylor@example.com|ACTIVE
+OWNER|u-00012|jessica.anderson|owner123|Jessica Anderson|jessica.anderson@example.com|ACTIVE
+OWNER|u-00013|daniel.thomas|owner123|Daniel Thomas|daniel.thomas@example.com|ACTIVE
+OWNER|u-00014|olivia.martin|owner123|Olivia Martin|olivia.martin@example.com|ACTIVE
+OWNER|u-00015|james.white|owner123|James White|james.white@example.com|ACTIVE
+OWNER|u-00016|sophia.harris|owner123|Sophia Harris|sophia.harris@example.com|ACTIVE
+OWNER|u-00017|william.clark|owner123|William Clark|william.clark@example.com|ACTIVE
+OWNER|u-00018|emma.lewis|owner123|Emma Lewis|emma.lewis@example.com|ACTIVE
+OWNER|u-00019|benjamin.walker|owner123|Benjamin Walker|benjamin.walker@example.com|ACTIVE
+OWNER|u-00020|ava.hall|owner123|Ava Hall|ava.hall@example.com|ACTIVE
+OWNER|u-00021|lucas.young|owner123|Lucas Young|lucas.young@example.com|ACTIVE
+OWNER|u-00022|nina.lam|owner123|nina lam|nina.lam@example.com|ACTIVE
+OWNER|u-00023|grace.king|owner123|Grace King|grace.king@example.com|ACTIVE
+OWNER|u-00024|henry.scott|owner123|Henry Scott|henry.scott@example.com|ACTIVE
+OWNER|u-00025|chloe.green|owner123|Chloe Green|chloe.green@example.com|ACTIVE
+OWNER|u-00026|ryan.adams|owner123|Ryan Adams|ryan.adams@example.com|INACTIVE

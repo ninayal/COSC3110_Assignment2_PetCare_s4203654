@@ -1,12 +1,15 @@
 package petcare.app;
 
+import petcare.exception.PetCareException;
 import petcare.manager.ClinicManager;
 import petcare.model.Appointment;
 import petcare.model.Owner;
 import petcare.model.Pet;
+import petcare.model.Staff;
+import petcare.model.User;
 import petcare.persistence.AppointmentFileHandler;
-import petcare.persistence.OwnerFileHandler;
 import petcare.persistence.PetFileHandler;
+import petcare.persistence.UserFileHandler;
 import petcare.ui.ConsoleMenu;
 
 import java.io.IOException;
@@ -24,7 +27,7 @@ public class Main {
     public static void main(String[] args) {
         ClinicManager manager = new ClinicManager();
 
-        OwnerFileHandler ownerHandler = new OwnerFileHandler();
+        UserFileHandler userHandler = new UserFileHandler();
         PetFileHandler petHandler = new PetFileHandler();
         AppointmentFileHandler appointmentHandler =
                 new AppointmentFileHandler();
@@ -33,7 +36,7 @@ public class Main {
             // Load the saved clinic records.
             loadData(
                     manager,
-                    ownerHandler,
+                    userHandler,
                     petHandler,
                     appointmentHandler
             );
@@ -50,7 +53,7 @@ public class Main {
             // Save the records when the user exits.
             saveData(
                     manager,
-                    ownerHandler,
+                    userHandler,
                     petHandler,
                     appointmentHandler
             );
@@ -58,7 +61,7 @@ public class Main {
             System.out.println("\nThank you for using PetCare!");
 
         } catch (IOException | IllegalArgumentException
-                 | IllegalStateException e) {
+                 | IllegalStateException | PetCareException e) {
 
             System.out.println("\nApplication error: " + e.getMessage());
         }
@@ -67,16 +70,21 @@ public class Main {
     // Loads owners, pets and appointments in the correct order.
     private static void loadData(
             ClinicManager manager,
-            OwnerFileHandler ownerHandler,
+            UserFileHandler userHandler,
             PetFileHandler petHandler,
             AppointmentFileHandler appointmentHandler
     ) throws IOException {
 
         // Load owners first.
-        ArrayList<Owner> owners = ownerHandler.loadOwners();
+        ArrayList<Owner> owners = new ArrayList<>();
 
-        for (Owner owner : owners) {
-            manager.addOwner(owner);
+        for (User user : userHandler.loadUsers()) {
+            if (user instanceof Owner owner) {
+                manager.addOwner(owner);
+                owners.add(owner);
+            } else if (user instanceof Staff staff) {
+                manager.addStaff(staff);
+            }
         }
 
         // Load pets after their owners are available.
@@ -99,6 +107,7 @@ public class Main {
 
     // Displays the number of records loaded from the files.
     private static void displayStartupSummary(ClinicManager manager) {
+        System.out.println("Users: " + manager.getAllUsers().size());
         System.out.println("Owners: " + manager.getAllOwners().size());
         System.out.println("Pets: " + manager.getAllPets().size());
         System.out.println(
@@ -109,14 +118,14 @@ public class Main {
     // Saves all clinic records when the application exits.
     private static void saveData(
             ClinicManager manager,
-            OwnerFileHandler ownerHandler,
+            UserFileHandler userHandler,
             PetFileHandler petHandler,
             AppointmentFileHandler appointmentHandler
     ) throws IOException {
 
         System.out.println("\nSaving clinic data...");
 
-        ownerHandler.saveOwners(manager.getAllOwners());
+        userHandler.saveUsers(manager.getAllUsers());
         petHandler.savePets(manager.getAllPets());
         appointmentHandler.saveAppointments(
                 manager.getAllAppointments()

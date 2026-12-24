@@ -6,7 +6,11 @@ package petcare.ui;
  * @author Lam Thanh Yen Nhi - s4203654
  */
 
+import petcare.exception.PetCareException;
 import petcare.manager.ClinicManager;
+import petcare.model.Cat;
+import petcare.model.Dog;
+import petcare.model.ExoticPet;
 import petcare.model.Owner;
 import petcare.model.Pet;
 
@@ -120,10 +124,18 @@ public class PetMenu {
                     "Pet name"
             );
 
-            String species = prompts.readNonBlankText(
-                    ConsoleColors.prompt("Enter species: "),
-                    "Species"
-            );
+            String type;
+
+            while (true) {
+                type = prompts.readInput(ConsoleColors.prompt(
+                        "Pet type (1. Dog, 2. Cat, 3. Exotic): "));
+
+                if (type.matches("[1-3]")) {
+                    break;
+                }
+
+                prompts.displayInvalidChoice();
+            }
 
             ArrayList<Owner> owners = manager.getAllOwners();
 
@@ -171,13 +183,8 @@ public class PetMenu {
                     )
             );
 
-            Pet pet = new Pet(
-                    microchip,
-                    name,
-                    species,
-                    ownerId,
-                    expiryDate
-            );
+            Pet pet = createPet(
+                    type, microchip, name, ownerId, expiryDate);
 
             manager.addPet(pet);
 
@@ -185,8 +192,47 @@ public class PetMenu {
                     ConsoleColors.success("Pet registered successfully.")
             );
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | PetCareException e) {
             prompts.displayError(e);
+        }
+    }
+
+    // Asks for the extra details and creates the chosen type of pet.
+    private Pet createPet(
+            String type, String microchip, String name,
+            String ownerId, LocalDateTime expiryDate) {
+        if ("1".equals(type)) {
+            String breedSize = prompts.readInput(ConsoleColors.prompt(
+                    "Breed size (Small, Medium, Large): "));
+            return new Dog(microchip, name, ownerId, expiryDate,
+                    true, breedSize);
+        }
+
+        if ("2".equals(type)) {
+            return new Cat(microchip, name, ownerId, expiryDate,
+                    true, readYesNo("Indoor only? (Y/N): "));
+        }
+
+        String speciesType = prompts.readNonBlankText(
+                ConsoleColors.prompt("Species (e.g. Rabbit): "), "Species");
+        return new ExoticPet(microchip, name, ownerId, expiryDate,
+                true, speciesType, readYesNo("Requires specialist? (Y/N): "));
+    }
+
+    private boolean readYesNo(String question) {
+        while (true) {
+            String answer = prompts.readInput(ConsoleColors.prompt(question));
+
+            if (answer.equalsIgnoreCase("Y")) {
+                return true;
+            }
+
+            if (answer.equalsIgnoreCase("N") || prompts.isEndOfInput()) {
+                return false;
+            }
+
+            System.out.println(
+                    ConsoleColors.warning("Please enter Y or N."));
         }
     }
 
@@ -200,7 +246,7 @@ public class PetMenu {
 
         for (Owner owner : owners) {
             System.out.println(
-                    ConsoleColors.colour(owner.getId(), ConsoleColors.CREAM)
+                    ConsoleColors.colour(owner.getOwnerId(), ConsoleColors.CREAM)
                             + " | "
                             + ConsoleColors.colour(
                             owner.getFullName(),
@@ -272,6 +318,10 @@ public class PetMenu {
         displayDetail("Microchip", pet.getMicrochipNumber());
         displayDetail("Name", pet.getName());
         displayDetail("Species", pet.getSpecies());
+        displayDetail(
+                "Care complexity",
+                String.valueOf(pet.getCareComplexityFactor())
+        );
         displayDetail("Owner ID", pet.getOwnerId());
         displayDetail(
                 "Wellness expiry",
@@ -279,7 +329,7 @@ public class PetMenu {
         );
     }
 
-    // Updates a pet's name, species and wellness plan expiry date.
+    // Updates a pet's name and wellness plan expiry date.
     private void updatePet() {
         try {
             displaySectionTitle("Update Pet");
@@ -306,23 +356,19 @@ public class PetMenu {
                     ConsoleColors.prompt("Enter new name: ")
             );
 
-            String species = prompts.readInput(
-                    ConsoleColors.prompt("Enter new species: ")
-            );
-
             LocalDateTime expiryDate = prompts.readDate(
                     ConsoleColors.prompt(
                             "Enter new expiry date (yyyy-MM-ddTHH:mm): "
                     )
             );
 
-            manager.updatePet(microchip, name, species, expiryDate);
+            manager.updatePet(microchip, name, expiryDate);
 
             System.out.println(
                     ConsoleColors.success("Pet updated successfully.")
             );
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | PetCareException e) {
             prompts.displayError(e);
         }
     }
@@ -361,7 +407,7 @@ public class PetMenu {
                     ConsoleColors.success("Pet deleted successfully.")
             );
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | PetCareException e) {
             prompts.displayError(e);
         }
     }
