@@ -1,17 +1,16 @@
 package petcare.ui;
 
-/**
- * Shows the clinic dashboard with appointment and wellness plan information.
- *
- * @author Lam Thanh Yen Nhi - s4203654
- */
-
 import petcare.model.Appointment;
 import petcare.model.Pet;
 import petcare.service.ReportService;
 
 import java.util.List;
 
+/**
+ * Shows the clinic dashboard with appointment and wellness plan information.
+ *
+ * @author Lam Thanh Yen Nhi - s4203654
+ */
 public class DashboardMenu {
 
     private static final String DIVIDER =

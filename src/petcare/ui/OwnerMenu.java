@@ -1,11 +1,5 @@
 package petcare.ui;
 
-/**
- * Handles the owner directory menu and its actions.
- *
- * @author Lam Thanh Yen Nhi - s4203654
- */
-
 import petcare.exception.PetCareException;
 import petcare.model.Owner;
 import petcare.model.Pet;
@@ -16,6 +10,11 @@ import petcare.service.OwnerService;
 import java.util.List;
 import java.util.Scanner;
 
+/**
+ * Handles the owner directory menu and its actions.
+ *
+ * @author Lam Thanh Yen Nhi - s4203654
+ */
 public class OwnerMenu {
 
     private static final String DIVIDER =

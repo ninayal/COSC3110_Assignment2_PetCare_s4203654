@@ -1,0 +1,78 @@
+package petcare.app;
+
+import petcare.model.Owner;
+import petcare.persistence.AppointmentFileHandler;
+import petcare.persistence.LogFileHandler;
+import petcare.persistence.PetFileHandler;
+import petcare.persistence.UserFileHandler;
+import petcare.repository.AppointmentRepository;
+import petcare.repository.AuditLogRepository;
+import petcare.repository.PetRepository;
+import petcare.repository.UserRepository;
+import petcare.service.AppointmentService;
+import petcare.service.AuditService;
+import petcare.service.AuthService;
+import petcare.service.DataService;
+import petcare.service.OwnerService;
+import petcare.service.PetService;
+import petcare.service.PricingService;
+import petcare.service.ReportService;
+import petcare.service.UserService;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Loads the data and connects the repositories to the services.
+ *
+ * @author Lam Thanh Yen Nhi - s4203654
+ */
+class AppContext {
+
+    final AuthService auth;
+    final AuditService auditService;
+    final OwnerService ownerService;
+    final PetService petService;
+    final AppointmentService appointmentService;
+    final ReportService reportService;
+    final UserService userService;
+    final DataService dataService;
+
+    AppContext() throws IOException {
+        PricingService pricing = new PricingService();
+
+        // Load order: users and owners, pets, appointments, then the log.
+        UserRepository users = new UserRepository(new UserFileHandler());
+
+        List<Owner> owners = new ArrayList<>();
+        users.getAll().forEach(user -> {
+            if (user instanceof Owner owner) {
+                owners.add(owner);
+            }
+        });
+
+        PetRepository pets = new PetRepository(new PetFileHandler(), owners);
+        AppointmentRepository appointments = new AppointmentRepository(
+                new AppointmentFileHandler(pricing), owners, pets.getAll());
+
+        auth = new AuthService(users);
+        auditService = new AuditService(
+                new AuditLogRepository(new LogFileHandler()), auth);
+        ownerService = new OwnerService(
+                users, pets, pricing, auth, auditService);
+        petService = new PetService(
+                pets, appointments, ownerService, auth, auditService);
+        appointmentService = new AppointmentService(
+                appointments, users, ownerService, petService, pricing,
+                auth, auditService);
+        reportService = new ReportService(
+                appointments, pets, users, pricing, auth);
+        userService = new UserService(
+                users, appointments, ownerService, auth, auditService);
+        dataService = new DataService(List.of(users, pets, appointments));
+
+        // Link pets to owners and work out their spending.
+        ownerService.linkPets();
+        appointmentService.loadSpending();
+    }
+}

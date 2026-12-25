@@ -1,11 +1,5 @@
 package petcare.ui;
 
-/**
- * Handles the pet records menu and its actions.
- *
- * @author Lam Thanh Yen Nhi - s4203654
- */
-
 import petcare.exception.PetCareException;
 import petcare.model.Cat;
 import petcare.model.Dog;
@@ -20,6 +14,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Scanner;
 
+/**
+ * Handles the pet records menu and its actions.
+ *
+ * @author Lam Thanh Yen Nhi - s4203654
+ */
 public class PetMenu {
 
     private static final String DIVIDER =
@@ -363,8 +362,7 @@ public class PetMenu {
                 return;
             }
 
-            displayDetail("Pet name", pet.getName());
-            displayDetail("Microchip", pet.getMicrochipNumber());
+            displayPetDetails(pet);
 
             if (!prompts.confirmDeletion()) {
                 System.out.println(

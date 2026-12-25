@@ -1,17 +1,16 @@
 package petcare.ui;
 
-/**
- * Handles common input and messages used by the console menus.
- *
- * @author Lam Thanh Yen Nhi - s4203654
- */
-
 import petcare.exception.InvalidInputException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 
+/**
+ * Handles common input and messages used by the console menus.
+ *
+ * @author Lam Thanh Yen Nhi - s4203654
+ */
 final class ConsolePrompts {
 
     private final Scanner scanner;
@@ -70,23 +69,14 @@ final class ConsolePrompts {
         }
     }
 
-    // Reads the base fee and only accepts a positive number.
-    double readPositiveFee() {
+    // Reads the base fee. The amount is checked when the booking is made.
+    double readFee() {
         String value = readInput(
                 ConsoleColors.prompt("Enter base fee: ")
         );
 
         try {
-            double fee = Double.parseDouble(value);
-
-            if (!Double.isFinite(fee) || fee <= 0) {
-                throw new InvalidInputException(
-                        "Base fee must be a positive finite number."
-                );
-            }
-
-            return fee;
-
+            return Double.parseDouble(value);
         } catch (NumberFormatException e) {
             throw new InvalidInputException(
                     "Base fee must be a valid number."
@@ -166,7 +156,8 @@ final class ConsolePrompts {
     // Shows an error message returned by input checking or the manager.
     void displayError(RuntimeException e) {
         System.out.println(
-                ConsoleColors.error("Error: " + e.getMessage())
+                ConsoleColors.error(
+                        e.getClass().getSimpleName() + ": " + e.getMessage())
         );
     }
 }

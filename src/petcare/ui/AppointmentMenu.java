@@ -1,11 +1,5 @@
 package petcare.ui;
 
-/**
- * Handles the appointment menu and its operations.
- *
- * @author Lam Thanh Yen Nhi - s4203654
- */
-
 import petcare.exception.PetCareException;
 import petcare.model.Appointment;
 import petcare.model.Role;
@@ -18,6 +12,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Scanner;
 
+/**
+ * Handles the appointment menu and its operations.
+ *
+ * @author Lam Thanh Yen Nhi - s4203654
+ */
 public class AppointmentMenu {
 
     private static final String DIVIDER =
@@ -106,7 +105,7 @@ public class AppointmentMenu {
                     ConsoleColors.prompt("Enter priority: ")
             );
 
-            double baseFee = prompts.readPositiveFee();
+            double baseFee = prompts.readFee();
 
             Appointment appointment = appointmentService.bookAppointment(
                     id, ownerId, microchip, vetId, appointmentDate,
@@ -405,7 +404,8 @@ public class AppointmentMenu {
     // Displays an error returned by the manager or input validation.
     private void displayError(RuntimeException e) {
         System.out.println(
-                ConsoleColors.error("Error: " + e.getMessage())
+                ConsoleColors.error(
+                        e.getClass().getSimpleName() + ": " + e.getMessage())
         );
     }
 }
