@@ -15,16 +15,13 @@ import java.util.Scanner;
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-public class OwnerMenu {
-
-    private static final String DIVIDER =
-            "------------------------------------------------";
+final class OwnerMenu {
 
     private final AuthService auth;
     private final OwnerService ownerService;
     private final ConsolePrompts prompts;
 
-    public OwnerMenu(
+    OwnerMenu(
             AuthService auth, OwnerService ownerService, Scanner scanner) {
         this.auth = auth;
         this.ownerService = ownerService;
@@ -32,7 +29,7 @@ public class OwnerMenu {
     }
 
     // The menu lists only what the current role may do.
-    public void show() {
+    void show() {
         new ActionMenu(auth, prompts,
                 () -> System.out.println(
                         ConsoleColors.heading("  OWNER DIRECTORY")),
@@ -52,7 +49,7 @@ public class OwnerMenu {
     // Adds a new owner using the details entered by the user.
     private void addOwner() {
         try {
-            displaySectionTitle("Add Owner");
+            ConsoleDisplay.sectionTitle("Add Owner");
 
             String id = prompts.readInput(
                     ConsoleColors.prompt("Enter owner ID: ")
@@ -93,7 +90,7 @@ public class OwnerMenu {
 
     // Gets all owners and displays their details.
     private void viewAllOwners() {
-        displaySectionTitle("Owner Directory");
+        ConsoleDisplay.sectionTitle("Owner Directory");
 
         List<Owner> owners = ownerService.getAllOwners();
 
@@ -108,7 +105,7 @@ public class OwnerMenu {
             displayOwnerDetails(owner);
         }
 
-        displayDivider();
+        ConsoleDisplay.divider();
         System.out.println(
                 ConsoleColors.heading("Total owners: " + owners.size())
         );
@@ -116,7 +113,7 @@ public class OwnerMenu {
 
     // Finds one owner using the owner ID.
     private void searchOwner() {
-        displaySectionTitle("Search Owner");
+        ConsoleDisplay.sectionTitle("Search Owner");
 
         String id = prompts.readInput(
                 ConsoleColors.prompt("Enter owner ID: ")
@@ -139,30 +136,30 @@ public class OwnerMenu {
 
     // Displays the details of one owner.
     private void displayOwnerDetails(Owner owner) {
-        displayDivider();
+        ConsoleDisplay.divider();
 
-        displayDetail("Owner ID", owner.getOwnerId());
-        displayDetail("Full name", owner.getFullName());
-        displayDetail("Phone number", owner.getPhoneNumber());
-        displayDetail("Email", owner.getEmail());
-        displayDetail("Username", owner.getUsername());
-        displayDetail("Account status", owner.getStatus().name());
-        displayDetail("Pets", String.valueOf(owner.getPets().stream()
-                .filter(Pet::isActive).count()));
-        displayDetail(
+        ConsoleDisplay.detail("Owner ID", owner.getOwnerId());
+        ConsoleDisplay.detail("Full name", owner.getFullName());
+        ConsoleDisplay.detail("Phone number", owner.getPhoneNumber());
+        ConsoleDisplay.detail("Email", owner.getEmail());
+        ConsoleDisplay.detail("Username", owner.getUsername());
+        ConsoleDisplay.detail("Account status", owner.getStatus());
+        ConsoleDisplay.detail("Pets", owner.getPets().stream()
+                .filter(Pet::isActive).count());
+        ConsoleDisplay.detail(
                 "Loyalty tier",
-                ownerService.getLoyaltyTier(owner).name()
+                ownerService.getLoyaltyTier(owner)
         );
-        displayDetail(
+        ConsoleDisplay.detail(
                 "Total discharged spending (VND)",
-                String.format("%.2f", owner.getTotalDischargedSpending())
+                ConsoleDisplay.money(owner.getTotalDischargedSpending())
         );
     }
 
     // Updates an owner's contact and login details.
     private void updateOwner() {
         try {
-            displaySectionTitle("Update Owner");
+            ConsoleDisplay.sectionTitle("Update Owner");
 
             String id = prompts.readInput(
                     ConsoleColors.prompt("Enter owner ID: ")
@@ -217,7 +214,7 @@ public class OwnerMenu {
     // Deactivates an owner after the user confirms the action.
     private void deleteOwner() {
         try {
-            displaySectionTitle("Deactivate Owner");
+            ConsoleDisplay.sectionTitle("Deactivate Owner");
 
             String id = prompts.readInput(
                     ConsoleColors.prompt("Enter owner ID: ")
@@ -232,7 +229,7 @@ public class OwnerMenu {
                 return;
             }
 
-            displayDetail("Owner name", owner.getFullName());
+            ConsoleDisplay.detail("Owner name", owner.getFullName());
 
             if (!prompts.confirmDeletion()) {
                 System.out.println(
@@ -250,28 +247,5 @@ public class OwnerMenu {
         } catch (IllegalArgumentException | PetCareException e) {
             prompts.displayError(e);
         }
-    }
-
-    // Prints a label and its value in the same format.
-    private void displayDetail(String label, String value) {
-        System.out.println(
-                ConsoleColors.description(label + ": ")
-                        + ConsoleColors.colour(value, ConsoleColors.WHITE)
-        );
-    }
-
-    // Displays a heading before each owner action.
-    private void displaySectionTitle(String title) {
-        System.out.println();
-        System.out.println(
-                ConsoleColors.heading("--- " + title + " ---")
-        );
-    }
-
-    // Uses the same divider throughout the owner menu.
-    private void displayDivider() {
-        System.out.println(
-                ConsoleColors.divider(DIVIDER)
-        );
     }
 }

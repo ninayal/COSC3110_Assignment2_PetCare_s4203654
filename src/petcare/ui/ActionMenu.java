@@ -12,9 +12,6 @@ import java.util.List;
  */
 final class ActionMenu {
 
-    private static final String DIVIDER =
-            "------------------------------------------------";
-
     private final AuthService auth;
     private final ConsolePrompts prompts;
     private final Runnable header;
@@ -57,7 +54,7 @@ final class ActionMenu {
     private void display() {
         System.out.println();
         header.run();
-        System.out.println(ConsoleColors.divider(DIVIDER));
+        ConsoleDisplay.divider();
 
         for (int i = 0; i < options.size(); i++) {
             if (auth.hasRole(options.get(i).allowed())) {
@@ -67,7 +64,7 @@ final class ActionMenu {
         }
 
         System.out.println("  " + ConsoleColors.option("0.", backLabel));
-        System.out.println(ConsoleColors.divider(DIVIDER));
+        ConsoleDisplay.divider();
     }
 
     // Every error is caught here, so a rejected action never stops the app.

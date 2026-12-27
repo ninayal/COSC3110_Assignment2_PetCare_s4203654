@@ -146,6 +146,23 @@ final class ConsolePrompts {
         }
     }
 
+    // Lists the values with numbers. Returns null for any other answer.
+    <T> T readChoice(T[] values, String question) {
+        for (int i = 0; i < values.length; i++) {
+            System.out.println(ConsoleColors.option(
+                    (i + 1) + ".", values[i].toString()));
+        }
+
+        String choice = readInput(ConsoleColors.prompt(question));
+
+        for (int i = 0; i < values.length; i++) {
+            if (choice.equals(String.valueOf(i + 1))) {
+                return values[i];
+            }
+        }
+        return null;
+    }
+
     // Shows a message when the menu choice is not valid.
     void displayInvalidChoice() {
         System.out.println(

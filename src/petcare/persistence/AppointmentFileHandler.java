@@ -1,15 +1,14 @@
 package petcare.persistence;
 
 import petcare.model.Appointment;
+import petcare.model.AppointmentStatus;
+import petcare.model.Priority;
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.service.PricingService;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -23,13 +22,7 @@ import java.util.Set;
  */
 public class AppointmentFileHandler {
 
-    private static final Path FILE_PATH =
-            Path.of("data", "appointments.txt");
-
-    private static final String SCHEDULED = "Scheduled";
-    private static final String IN_TREATMENT = "InTreatment";
-    private static final String DISCHARGED = "Discharged";
-
+    private final TextDataFile file = new TextDataFile("appointments.txt");
     private final PricingService pricing;
 
     public AppointmentFileHandler(PricingService pricing) {
@@ -46,19 +39,9 @@ public class AppointmentFileHandler {
         ArrayList<Appointment> appointments = new ArrayList<>();
         Set<String> registeredIds = new HashSet<>();
 
-        if (!Files.exists(FILE_PATH)) {
-            Files.createDirectories(FILE_PATH.getParent());
-            Files.createFile(FILE_PATH);
-            return appointments;
-        }
-
-        List<String> lines = Files.readAllLines(
-                FILE_PATH, StandardCharsets.UTF_8
-        );
-
         int lineNumber = 0;
 
-        for (String line : lines) {
+        for (String line : file.readLines()) {
             lineNumber++;
 
             if (line.isBlank()) {
@@ -68,9 +51,8 @@ public class AppointmentFileHandler {
             String[] data = line.split("\\|", -1);
 
             if (data.length != 11) {
-                System.out.println(
-                        "Invalid appointment data at line " + lineNumber
-                );
+                file.reject(line,
+                        "Invalid appointment data at line " + lineNumber);
                 continue;
             }
 
@@ -79,19 +61,16 @@ public class AppointmentFileHandler {
                         parseAppointment(data, owners, pets);
 
                 if (!registeredIds.add(appointment.getId())) {
-                    System.out.println(
-                            "Duplicate appointment ID at line " + lineNumber
-                    );
+                    file.reject(line,
+                            "Duplicate appointment ID at line " + lineNumber);
                     continue;
                 }
 
                 appointments.add(appointment);
 
             } catch (RuntimeException e) {
-                System.out.println(
-                        "Invalid appointment at line " + lineNumber
-                                + ": " + e.getMessage()
-                );
+                file.reject(line, "Invalid appointment at line " + lineNumber
+                        + ": " + e.getMessage());
             }
         }
 
@@ -135,16 +114,15 @@ public class AppointmentFileHandler {
     ) {
         String ownerId = data[2].trim();
         String microchipNumber = data[3].trim();
-        String priority = data[6].trim();
-        String status = data[10].trim();
-
-        validateStatus(status);
+        AppointmentStatus status =
+                AppointmentStatus.fromLabel(data[10].trim());
 
         LocalDateTime appointmentDate =
                 LocalDateTime.parse(data[5].trim());
         double baseFee = Double.parseDouble(data[8].trim());
         double savedFee = Double.parseDouble(data[9].trim());
-        boolean discharged = DISCHARGED.equals(status);
+        Priority priority = Priority.fromLabel(data[6].trim());
+        boolean discharged = status == AppointmentStatus.DISCHARGED;
 
         Appointment appointment = new Appointment(
                 data[0].trim(),
@@ -223,26 +201,16 @@ public class AppointmentFileHandler {
 
     // Restores the appointment's saved status.
     private void restoreStatus(
-            Appointment appointment, String status, double savedFee) {
-        if (SCHEDULED.equals(status)) {
+            Appointment appointment, AppointmentStatus status,
+            double savedFee) {
+        if (status == AppointmentStatus.SCHEDULED) {
             return;
         }
 
         appointment.startTreatment();
 
-        if (DISCHARGED.equals(status)) {
+        if (status == AppointmentStatus.DISCHARGED) {
             appointment.discharge(savedFee);
-        }
-    }
-
-    // Checks that the appointment status is valid.
-    private void validateStatus(String status) {
-        if (!SCHEDULED.equals(status)
-                && !IN_TREATMENT.equals(status)
-                && !DISCHARGED.equals(status)) {
-            throw new IllegalArgumentException(
-                    "Invalid appointment status."
-            );
         }
     }
 
@@ -284,23 +252,20 @@ public class AppointmentFileHandler {
                     + appointment.getAppointmentDate() + "|"
                     + appointment.getPriority() + "|"
                     + documents + "|"
-                    + appointment.getBaseFee() + "|"
-                    + appointment.getFee() + "|"
+                    + plainNumber(appointment.getBaseFee()) + "|"
+                    + plainNumber(appointment.getFee()) + "|"
                     + appointment.getStatus();
 
             lines.add(line);
         }
 
-        Files.createDirectories(FILE_PATH.getParent());
+        file.writeLines(lines);
+    }
 
-        Files.write(
-                FILE_PATH,
-                lines,
-                StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING,
-                StandardOpenOption.WRITE
-        );
+    // Writes large amounts as 10000000.0 instead of 1.0E7.
+    private String plainNumber(double amount) {
+        String text = BigDecimal.valueOf(amount).toPlainString();
+        return text.contains(".") ? text : text + ".0";
     }
 
     // Finds an owner using their ID.

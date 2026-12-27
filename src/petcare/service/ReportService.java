@@ -49,11 +49,12 @@ public class ReportService {
     public List<Appointment> getTriageQueue() {
         auth.require(Role.MANAGER, Role.VET);
         Comparator<Appointment> order = Comparator
-                .comparingInt((Appointment a) -> priorityRank(a.getPriority()))
+                .comparing(Appointment::getPriority,
+                        Comparator.reverseOrder())
                 .thenComparing(Appointment::getAppointmentDate);
 
         return appointments.getAllSorted(order).stream()
-                .filter(a -> !"Discharged".equals(a.getStatus()))
+                .filter(a -> !a.isDischarged())
                 .toList();
     }
 
@@ -152,9 +153,9 @@ public class ReportService {
                         Comparator.comparing(Appointment::getAppointmentDate))
                 .stream()
                 .filter(a -> filter.getStatus() == null
-                        || filter.getStatus().equals(a.getStatus()))
+                        || filter.getStatus() == a.getStatus())
                 .filter(a -> filter.getPriority() == null
-                        || filter.getPriority().equals(a.getPriority()))
+                        || filter.getPriority() == a.getPriority())
                 .filter(a -> filter.getOwnerId() == null
                         || filter.getOwnerId().equals(a.getOwnerId()))
                 .filter(a -> filter.getSpecies() == null
@@ -165,8 +166,7 @@ public class ReportService {
     }
 
     private List<Appointment> dischargedAppointments() {
-        return appointments.filter(
-                a -> "Discharged".equals(a.getStatus()));
+        return appointments.filter(Appointment::isDischarged);
     }
 
     // A missing limit means there is no limit on that side.
@@ -197,13 +197,5 @@ public class ReportService {
                 .stream()
                 .filter(Pet::isActive)
                 .toList();
-    }
-
-    private int priorityRank(String priority) {
-        return switch (priority) {
-            case "Emergency" -> 1;
-            case "Urgent" -> 2;
-            default -> 3;
-        };
     }
 }

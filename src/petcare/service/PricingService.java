@@ -1,6 +1,6 @@
 package petcare.service;
 
-import petcare.exception.InvalidInputException;
+import petcare.model.Priority;
 
 /**
  * Calculates priority fees and loyalty discounts.
@@ -46,26 +46,26 @@ public class PricingService {
     }
 
     // The fee shown until the appointment is discharged.
-    public double getPriorityFee(double baseFee, String priority) {
+    public double getPriorityFee(double baseFee, Priority priority) {
         return round(baseFee * getMultiplier(priority));
     }
 
     // The fee at discharge, using spending from before this appointment.
     public double getFinalFee(
-            double baseFee, String priority, double previousSpending) {
+            double baseFee, Priority priority, double previousSpending) {
         double priorityFee = baseFee * getMultiplier(priority);
         double discount =
                 priorityFee * getDiscountRate(getTier(previousSpending));
         return round(priorityFee - discount);
     }
 
-    public double getSavings(double fee, double baseFee, String priority) {
+    public double getSavings(double fee, double baseFee, Priority priority) {
         return round(getPriorityFee(baseFee, priority) - fee);
     }
 
     // No tier is saved, so work it out from the discount that was given.
     public LoyaltyTier getAppliedTier(
-            double fee, double baseFee, String priority) {
+            double fee, double baseFee, Priority priority) {
         double ratio = 1 - fee / (baseFee * getMultiplier(priority));
         LoyaltyTier nearest = LoyaltyTier.STANDARD;
 
@@ -80,7 +80,7 @@ public class PricingService {
 
     // Checks a fee read from the file against the pricing rules.
     public boolean isValidFee(
-            double fee, double baseFee, String priority, boolean discharged) {
+            double fee, double baseFee, Priority priority, boolean discharged) {
         if (!discharged) {
             return isSame(fee, getPriorityFee(baseFee, priority));
         }
@@ -96,18 +96,12 @@ public class PricingService {
         return false;
     }
 
-    private double getMultiplier(String priority) {
-        if ("Routine".equals(priority)) {
-            return ROUTINE_MULTIPLIER;
-        }
-        if ("Urgent".equals(priority)) {
-            return URGENT_MULTIPLIER;
-        }
-        if ("Emergency".equals(priority)) {
-            return EMERGENCY_MULTIPLIER;
-        }
-        throw new InvalidInputException(
-                "Priority must be Routine, Urgent or Emergency.");
+    private double getMultiplier(Priority priority) {
+        return switch (priority) {
+            case ROUTINE -> ROUTINE_MULTIPLIER;
+            case URGENT -> URGENT_MULTIPLIER;
+            case EMERGENCY -> EMERGENCY_MULTIPLIER;
+        };
     }
 
     private boolean isSame(double first, double second) {

@@ -9,12 +9,9 @@ import petcare.model.UserStatus;
 import petcare.model.Veterinarian;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,19 +23,20 @@ import java.util.Set;
  */
 public class UserFileHandler {
 
-    private static final Path USERS_PATH = Path.of("data", "users.txt");
-    private static final Path OWNERS_PATH = Path.of("data", "owners.txt");
+    private final TextDataFile usersFile = new TextDataFile("users.txt");
+    private final TextDataFile ownersFile = new TextDataFile("owners.txt");
 
     // Loads every account. Bad lines are reported and skipped.
     public ArrayList<User> loadUsers() throws IOException {
         Map<String, String[]> ownerDetails = loadOwnerDetails();
+        Set<String> linkedIds = new HashSet<>();
         ArrayList<User> users = new ArrayList<>();
         Set<String> userIds = new HashSet<>();
         Set<String> usernames = new HashSet<>();
         Set<String> otherIds = new HashSet<>();
         int lineNumber = 0;
 
-        for (String line : readLines(USERS_PATH)) {
+        for (String line : usersFile.readLines()) {
             lineNumber++;
 
             if (line.isBlank()) {
@@ -54,7 +52,7 @@ public class UserFileHandler {
                 if (userIds.contains(user.getUserId())
                         || usernames.contains(user.getUsername())
                         || otherIds.contains(otherId)) {
-                    System.out.println(
+                    usersFile.reject(line,
                             "Duplicate user at users.txt line " + lineNumber);
                     continue;
                 }
@@ -64,12 +62,17 @@ public class UserFileHandler {
                 otherIds.add(otherId);
                 users.add(user);
 
+                if (user instanceof Owner) {
+                    linkedIds.add(user.getUserId());
+                }
+
             } catch (RuntimeException e) {
-                System.out.println("Invalid user at users.txt line "
+                usersFile.reject(line, "Invalid user at users.txt line "
                         + lineNumber + ": " + e.getMessage());
             }
         }
 
+        keepUnusedOwnerLines(ownerDetails, linkedIds);
         return users;
     }
 
@@ -119,10 +122,10 @@ public class UserFileHandler {
 
     // Reads owners.txt: userId|ownerId|phoneNumber
     private Map<String, String[]> loadOwnerDetails() throws IOException {
-        Map<String, String[]> details = new HashMap<>();
+        Map<String, String[]> details = new LinkedHashMap<>();
         int lineNumber = 0;
 
-        for (String line : readLines(OWNERS_PATH)) {
+        for (String line : ownersFile.readLines()) {
             lineNumber++;
 
             if (line.isBlank()) {
@@ -131,8 +134,8 @@ public class UserFileHandler {
 
             String[] data = line.split("\\|", -1);
 
-            if (data.length != 3) {
-                System.out.println(
+            if (data.length != 3 || details.containsKey(data[0])) {
+                ownersFile.reject(line,
                         "Invalid owner data at line " + lineNumber);
                 continue;
             }
@@ -143,12 +146,14 @@ public class UserFileHandler {
         return details;
     }
 
-    private List<String> readLines(Path path) throws IOException {
-        if (!Files.exists(path)) {
-            return new ArrayList<>();
-        }
-
-        return Files.readAllLines(path, StandardCharsets.UTF_8);
+    // Owner details whose account was skipped must not be lost either.
+    private void keepUnusedOwnerLines(
+            Map<String, String[]> ownerDetails, Set<String> linkedIds) {
+        ownerDetails.forEach((userId, data) -> {
+            if (!linkedIds.contains(userId)) {
+                ownersFile.keep(String.join("|", data));
+            }
+        });
     }
 
     // Saves all accounts, and the extra owner details, to the two files.
@@ -179,8 +184,7 @@ public class UserFileHandler {
             userLines.add(line);
         }
 
-        Files.createDirectories(USERS_PATH.getParent());
-        Files.write(USERS_PATH, userLines, StandardCharsets.UTF_8);
-        Files.write(OWNERS_PATH, ownerLines, StandardCharsets.UTF_8);
+        usersFile.writeLines(userLines);
+        ownersFile.writeLines(ownerLines);
     }
 }

@@ -17,14 +17,6 @@ import java.util.ArrayList;
  */
 public class Appointment {
 
-    private static final String ROUTINE = "Routine";
-    private static final String URGENT = "Urgent";
-    private static final String EMERGENCY = "Emergency";
-
-    private static final String SCHEDULED = "Scheduled";
-    private static final String IN_TREATMENT = "InTreatment";
-    private static final String DISCHARGED = "Discharged";
-
     // Basic appointment information.
     private final String id;
     private final LocalDateTime bookingDate;
@@ -34,8 +26,8 @@ public class Appointment {
 
     // Details that can change during the appointment.
     private final LocalDateTime appointmentDate;
-    private String priority;
-    private String status;
+    private Priority priority;
+    private AppointmentStatus status;
 
     // Stores the names of attached documents.
     private final ArrayList<String> documents;
@@ -52,7 +44,7 @@ public class Appointment {
             String microchipNumber,
             String assignedVetId,
             LocalDateTime appointmentDate,
-            String priority,
+            Priority priority,
             double baseFee,
             double fee
     ) {
@@ -76,7 +68,7 @@ public class Appointment {
         this.baseFee = baseFee;
         this.fee = fee;
         this.documents = new ArrayList<>();
-        this.status = SCHEDULED;
+        this.status = AppointmentStatus.SCHEDULED;
     }
 
     // Getters
@@ -104,12 +96,16 @@ public class Appointment {
         return appointmentDate;
     }
 
-    public String getPriority() {
+    public Priority getPriority() {
         return priority;
     }
 
-    public String getStatus() {
+    public AppointmentStatus getStatus() {
         return status;
+    }
+
+    public boolean isDischarged() {
+        return status == AppointmentStatus.DISCHARGED;
     }
 
     public double getBaseFee() {
@@ -129,7 +125,7 @@ public class Appointment {
 
     // Adds a PDF named AppointmentId_MicrochipNumber_DocName.pdf.
     public void addDocument(String filename) {
-        if (DISCHARGED.equals(status)) {
+        if (isDischarged()) {
             throw new EntityConstraintException(
                     "Cannot attach documents after discharge.");
         }
@@ -153,22 +149,22 @@ public class Appointment {
 
     // Moves a Scheduled appointment into treatment.
     public void startTreatment() {
-        if (!SCHEDULED.equals(status)) {
+        if (status != AppointmentStatus.SCHEDULED) {
             throw new InvalidStatusTransitionException(
                     "Only a Scheduled appointment can move to InTreatment.");
         }
-        status = IN_TREATMENT;
+        status = AppointmentStatus.IN_TREATMENT;
     }
 
     // Discharges the appointment and stores the final fee.
     public void discharge(double finalFee) {
         checkCanDischarge();
         fee = finalFee;
-        status = DISCHARGED;
+        status = AppointmentStatus.DISCHARGED;
     }
 
     public void checkCanDischarge() {
-        if (!IN_TREATMENT.equals(status)) {
+        if (status != AppointmentStatus.IN_TREATMENT) {
             throw new InvalidStatusTransitionException(
                     "Only an InTreatment appointment can be discharged.");
         }
@@ -177,15 +173,15 @@ public class Appointment {
     // Priority management
 
     // Checks the upgrade rules, in the order the clinic requires.
-    public void checkPriorityUpgrade(String newPriority) {
-        if (DISCHARGED.equals(status)) {
+    public void checkPriorityUpgrade(Priority newPriority) {
+        if (isDischarged()) {
             throw new InvalidPriorityUpgradeException(
                     "Cannot change priority after discharge.");
         }
 
         validatePriority(newPriority);
 
-        if (getPriorityLevel(newPriority) <= getPriorityLevel(priority)) {
+        if (!newPriority.isHigherThan(priority)) {
             throw new InvalidPriorityUpgradeException(
                     "Priority can only be upgraded.");
         }
@@ -193,7 +189,7 @@ public class Appointment {
         validateEmergencyDate(bookingDate, appointmentDate, newPriority);
     }
 
-    public void upgradePriority(String newPriority, double newFee) {
+    public void upgradePriority(Priority newPriority, double newFee) {
         checkPriorityUpgrade(newPriority);
         priority = newPriority;
         fee = newFee;
@@ -245,21 +241,18 @@ public class Appointment {
         }
     }
 
-    private void validatePriority(String priority) {
-        if (!ROUTINE.equals(priority)
-                && !URGENT.equals(priority)
-                && !EMERGENCY.equals(priority)) {
-            throw new InvalidInputException(
-                    "Priority must be Routine, Urgent or Emergency.");
+    private void validatePriority(Priority priority) {
+        if (priority == null) {
+            throw new InvalidInputException("Priority cannot be empty.");
         }
     }
 
     private void validateEmergencyDate(
             LocalDateTime bookingDate,
             LocalDateTime appointmentDate,
-            String priority
+            Priority priority
     ) {
-        if (EMERGENCY.equals(priority)
+        if (priority == Priority.EMERGENCY
                 && !appointmentDate.toLocalDate()
                 .equals(bookingDate.toLocalDate())) {
             throw new InvalidAppointmentDateException(
@@ -271,25 +264,6 @@ public class Appointment {
         if (baseFee <= 0 || !Double.isFinite(baseFee)) {
             throw new InvalidInputException(
                     "Base fee must be greater than zero.");
-        }
-    }
-
-    // Private business logic
-
-    // Gets the numerical level for each priority.
-    private int getPriorityLevel(String priority) {
-        switch (priority) {
-            case ROUTINE:
-                return 1;
-
-            case URGENT:
-                return 2;
-
-            case EMERGENCY:
-                return 3;
-
-            default:
-                throw new InvalidInputException("Invalid priority.");
         }
     }
 }

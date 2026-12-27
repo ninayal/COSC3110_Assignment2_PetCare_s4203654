@@ -18,9 +18,11 @@ import petcare.service.PetService;
 import petcare.service.PricingService;
 import petcare.service.ReportService;
 import petcare.service.UserService;
+import petcare.ui.ConsoleMenu;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 /**
  * Loads the data and connects the repositories to the services.
@@ -29,14 +31,14 @@ import java.util.List;
  */
 class AppContext {
 
-    final AuthService auth;
-    final AuditService auditService;
-    final OwnerService ownerService;
-    final PetService petService;
-    final AppointmentService appointmentService;
-    final ReportService reportService;
-    final UserService userService;
-    final DataService dataService;
+    private final AuthService auth;
+    private final AuditService auditService;
+    private final OwnerService ownerService;
+    private final PetService petService;
+    private final AppointmentService appointmentService;
+    private final ReportService reportService;
+    private final UserService userService;
+    private final DataService dataService;
 
     AppContext() throws IOException {
         PricingService pricing = new PricingService();
@@ -74,5 +76,15 @@ class AppContext {
         // Link pets to owners and work out their spending.
         ownerService.linkPets();
         appointmentService.loadSpending();
+    }
+
+    ConsoleMenu createMenu(Scanner scanner) {
+        return new ConsoleMenu(auth, ownerService, petService,
+                appointmentService, reportService, auditService,
+                userService, scanner);
+    }
+
+    void saveAll() {
+        dataService.saveAll();
     }
 }

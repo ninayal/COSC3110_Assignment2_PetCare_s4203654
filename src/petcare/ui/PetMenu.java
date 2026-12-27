@@ -19,17 +19,14 @@ import java.util.Scanner;
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-public class PetMenu {
-
-    private static final String DIVIDER =
-            "------------------------------------------------";
+final class PetMenu {
 
     private final AuthService auth;
     private final PetService petService;
     private final OwnerService ownerService;
     private final ConsolePrompts prompts;
 
-    public PetMenu(
+    PetMenu(
             AuthService auth, PetService petService,
             OwnerService ownerService, Scanner scanner) {
         this.auth = auth;
@@ -39,7 +36,7 @@ public class PetMenu {
     }
 
     // The menu lists only what the current role may do.
-    public void show() {
+    void show() {
         new ActionMenu(auth, prompts,
                 () -> System.out.println(
                         ConsoleColors.heading("  PET RECORDS")),
@@ -59,7 +56,7 @@ public class PetMenu {
     // Registers a new pet and links it to an existing owner.
     private void addPet() {
         try {
-            displaySectionTitle("Register Pet");
+            ConsoleDisplay.sectionTitle("Register Pet");
 
             String microchip;
 
@@ -213,7 +210,7 @@ public class PetMenu {
         System.out.println(
                 ConsoleColors.heading("REGISTERED OWNERS")
         );
-        displayDivider();
+        ConsoleDisplay.divider();
 
         for (Owner owner : owners) {
             System.out.println(
@@ -229,7 +226,7 @@ public class PetMenu {
 
     // Gets all pets and displays their details.
     private void viewAllPets() {
-        displaySectionTitle("Pet Records");
+        ConsoleDisplay.sectionTitle("Pet Records");
 
         List<Pet> pets = petService.getAllPets();
 
@@ -244,7 +241,7 @@ public class PetMenu {
             displayPetDetails(pet);
         }
 
-        displayDivider();
+        ConsoleDisplay.divider();
         System.out.println(
                 ConsoleColors.heading("Total pets: " + pets.size())
         );
@@ -252,7 +249,7 @@ public class PetMenu {
 
     // Finds a pet using its 10-digit microchip number.
     private void searchPet() {
-        displaySectionTitle("Search Pet");
+        ConsoleDisplay.sectionTitle("Search Pet");
 
         String microchip = prompts.readInput(
                 ConsoleColors.prompt("Enter microchip number: ")
@@ -284,26 +281,26 @@ public class PetMenu {
 
     // Displays the details of one pet.
     private void displayPetDetails(Pet pet) {
-        displayDivider();
+        ConsoleDisplay.divider();
 
-        displayDetail("Microchip", pet.getMicrochipNumber());
-        displayDetail("Name", pet.getName());
-        displayDetail("Species", pet.getSpecies());
-        displayDetail(
+        ConsoleDisplay.detail("Microchip", pet.getMicrochipNumber());
+        ConsoleDisplay.detail("Name", pet.getName());
+        ConsoleDisplay.detail("Species", pet.getSpecies());
+        ConsoleDisplay.detail(
                 "Care complexity",
-                String.valueOf(pet.getCareComplexityFactor())
+                pet.getCareComplexityFactor()
         );
-        displayDetail("Owner ID", pet.getOwnerId());
-        displayDetail(
+        ConsoleDisplay.detail("Owner ID", pet.getOwnerId());
+        ConsoleDisplay.detail(
                 "Wellness expiry",
-                pet.getWellnessPlanExpiryDate().toString()
+                pet.getWellnessPlanExpiryDate()
         );
     }
 
     // Updates a pet's name and wellness plan expiry date.
     private void updatePet() {
         try {
-            displaySectionTitle("Update Pet");
+            ConsoleDisplay.sectionTitle("Update Pet");
 
             String microchip = prompts.readInput(
                     ConsoleColors.prompt("Enter microchip number: ")
@@ -347,7 +344,7 @@ public class PetMenu {
     // Deactivates a pet after the user confirms the action.
     private void deletePet() {
         try {
-            displaySectionTitle("Deactivate Pet");
+            ConsoleDisplay.sectionTitle("Deactivate Pet");
 
             String microchip = prompts.readInput(
                     ConsoleColors.prompt("Enter microchip number: ")
@@ -380,28 +377,5 @@ public class PetMenu {
         } catch (IllegalArgumentException | PetCareException e) {
             prompts.displayError(e);
         }
-    }
-
-    // Prints a label and its value in the same format.
-    private void displayDetail(String label, String value) {
-        System.out.println(
-                ConsoleColors.description(label + ": ")
-                        + ConsoleColors.colour(value, ConsoleColors.WHITE)
-        );
-    }
-
-    // Displays a heading before each pet action.
-    private void displaySectionTitle(String title) {
-        System.out.println();
-        System.out.println(
-                ConsoleColors.heading("--- " + title + " ---")
-        );
-    }
-
-    // Uses the same divider throughout the pet menu.
-    private void displayDivider() {
-        System.out.println(
-                ConsoleColors.divider(DIVIDER)
-        );
     }
 }

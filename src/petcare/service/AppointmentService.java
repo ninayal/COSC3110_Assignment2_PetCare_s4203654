@@ -7,9 +7,11 @@ import petcare.exception.InvalidAppointmentDateException;
 import petcare.exception.InvalidStatusTransitionException;
 import petcare.exception.UnauthorizedAccessException;
 import petcare.model.Appointment;
+import petcare.model.AppointmentStatus;
 import petcare.model.AuditAction;
 import petcare.model.Owner;
 import petcare.model.Pet;
+import petcare.model.Priority;
 import petcare.model.Role;
 import petcare.model.User;
 import petcare.model.Veterinarian;
@@ -88,13 +90,14 @@ public class AppointmentService {
     public Appointment bookAppointment(
             String id, String ownerId, String microchipNumber,
             String vetId, LocalDateTime appointmentDate,
-            String priority, double baseFee) {
+            String priorityText, double baseFee) {
         auth.require(Role.MANAGER, Role.RECEPTIONIST);
         LocalDateTime bookingDate =
                 LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         Pet pet = petService.findPetByMicrochip(microchipNumber);
 
-        checkBookingDates(bookingDate, appointmentDate, priority, pet);
+        checkBookingDates(bookingDate, appointmentDate,
+                Priority.EMERGENCY.toString().equals(priorityText), pet);
 
         if (appointments.getById(id) != null) {
             throw new DuplicateEntityException(
@@ -118,6 +121,7 @@ public class AppointmentService {
                     "Veterinarian does not exist or is inactive.");
         }
 
+        Priority priority = Priority.fromLabel(priorityText);
         Appointment appointment = new Appointment(
                 id, bookingDate, ownerId, microchipNumber, vetId,
                 appointmentDate, priority, baseFee,
@@ -129,13 +133,13 @@ public class AppointmentService {
 
     private void checkBookingDates(
             LocalDateTime bookingDate, LocalDateTime appointmentDate,
-            String priority, Pet pet) {
+            boolean emergency, Pet pet) {
         if (appointmentDate.toLocalDate()
                 .isBefore(bookingDate.toLocalDate())) {
             throw new InvalidAppointmentDateException(
                     "Appointment date cannot be before the booking day.");
         }
-        if ("Emergency".equals(priority) && !appointmentDate.toLocalDate()
+        if (emergency && !appointmentDate.toLocalDate()
                 .equals(bookingDate.toLocalDate())) {
             throw new InvalidAppointmentDateException(
                     "Emergency appointments must be on the booking date.");
@@ -148,13 +152,13 @@ public class AppointmentService {
     }
 
     public void updateAppointmentStatus(
-            String appointmentId, String newStatus) {
+            String appointmentId, AppointmentStatus newStatus) {
         Appointment appointment = requireOwnCase(appointmentId);
 
-        if ("InTreatment".equals(newStatus)) {
+        if (newStatus == AppointmentStatus.IN_TREATMENT) {
             appointment.startTreatment();
             appointments.update(appointment);
-        } else if ("Discharged".equals(newStatus)) {
+        } else if (newStatus == AppointmentStatus.DISCHARGED) {
             discharge(appointment);
         } else {
             throw new InvalidStatusTransitionException(
@@ -182,7 +186,7 @@ public class AppointmentService {
     }
 
     public void upgradeAppointmentPriority(
-            String appointmentId, String newPriority) {
+            String appointmentId, Priority newPriority) {
         auth.require(Role.MANAGER, Role.RECEPTIONIST);
         Appointment appointment = requireAppointment(appointmentId);
 
@@ -211,7 +215,7 @@ public class AppointmentService {
         Owner owner =
                 ownerService.findAnyOwnerById(appointment.getOwnerId());
 
-        if (owner != null && "Discharged".equals(appointment.getStatus())) {
+        if (owner != null && appointment.isDischarged()) {
             owner.addDischargedSpending(appointment.getFee());
         }
     }

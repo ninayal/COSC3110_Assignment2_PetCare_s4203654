@@ -52,13 +52,14 @@ final class OwnerPortalMenu {
     private void viewProfile() {
         Owner owner = ownerService.getOwnProfile();
 
-        detail("Owner ID", owner.getOwnerId());
-        detail("Full name", owner.getFullName());
-        detail("Phone number", owner.getPhoneNumber());
-        detail("Email", owner.getEmail());
-        detail("Loyalty tier", ownerService.getLoyaltyTier(owner).name());
-        detail("Total discharged spending (VND)",
-                String.format("%.2f", owner.getTotalDischargedSpending()));
+        ConsoleDisplay.detail("Owner ID", owner.getOwnerId());
+        ConsoleDisplay.detail("Full name", owner.getFullName());
+        ConsoleDisplay.detail("Phone number", owner.getPhoneNumber());
+        ConsoleDisplay.detail("Email", owner.getEmail());
+        ConsoleDisplay.detail(
+                "Loyalty tier", ownerService.getLoyaltyTier(owner));
+        ConsoleDisplay.detail("Total discharged spending (VND)",
+                ConsoleDisplay.money(owner.getTotalDischargedSpending()));
     }
 
     private void viewPets() {
@@ -71,13 +72,13 @@ final class OwnerPortalMenu {
 
         for (Pet pet : pets) {
             System.out.println();
-            detail("Microchip", pet.getMicrochipNumber());
-            detail("Name", pet.getName());
-            detail("Species", pet.getSpecies());
-            detail("Care complexity",
-                    String.valueOf(pet.getCareComplexityFactor()));
-            detail("Wellness expiry",
-                    pet.getWellnessPlanExpiryDate().toString());
+            ConsoleDisplay.detail("Microchip", pet.getMicrochipNumber());
+            ConsoleDisplay.detail("Name", pet.getName());
+            ConsoleDisplay.detail("Species", pet.getSpecies());
+            ConsoleDisplay.detail("Care complexity",
+                    pet.getCareComplexityFactor());
+            ConsoleDisplay.detail("Wellness expiry",
+                    pet.getWellnessPlanExpiryDate());
         }
     }
 
@@ -103,18 +104,15 @@ final class OwnerPortalMenu {
 
     private void displayBill(Appointment appointment) {
         System.out.println();
-        detail("Appointment ID", appointment.getId());
-        detail("Appointment date",
-                appointment.getAppointmentDate().toString());
-        detail("Microchip", appointment.getMicrochipNumber());
-        detail("Priority", appointment.getPriority());
-        detail("Status", appointment.getStatus());
-        detail("Base fee", String.format("%.2f", appointment.getBaseFee()));
-        detail("Fee", String.format("%.2f", appointment.getFee()));
-    }
-
-    private void detail(String label, String value) {
-        System.out.println(ConsoleColors.description(label + ": ")
-                + ConsoleColors.colour(value, ConsoleColors.WHITE));
+        ConsoleDisplay.detail("Appointment ID", appointment.getId());
+        ConsoleDisplay.detail("Appointment date",
+                appointment.getAppointmentDate());
+        ConsoleDisplay.detail("Microchip", appointment.getMicrochipNumber());
+        ConsoleDisplay.detail("Priority", appointment.getPriority());
+        ConsoleDisplay.detail("Status", appointment.getStatus());
+        ConsoleDisplay.detail("Base fee",
+                ConsoleDisplay.money(appointment.getBaseFee()));
+        ConsoleDisplay.detail(
+                "Fee", ConsoleDisplay.money(appointment.getFee()));
     }
 }

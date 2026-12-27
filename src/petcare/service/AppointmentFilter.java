@@ -1,7 +1,11 @@
 package petcare.service;
 
 import petcare.exception.InvalidInputException;
+import petcare.model.AppointmentStatus;
+import petcare.model.Priority;
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 /**
  * Search conditions for appointments. An empty condition is ignored.
@@ -10,21 +14,19 @@ import java.time.LocalDate;
  */
 public class AppointmentFilter {
 
-    private String status;
-    private String priority;
+    private AppointmentStatus status;
+    private Priority priority;
     private String species;
     private String ownerId;
     private LocalDate fromDate;
     private LocalDate toDate;
 
     public void setStatus(String value) {
-        status = match(value, "Status",
-                "Scheduled", "InTreatment", "Discharged");
+        status = match(value, "Status", AppointmentStatus.values());
     }
 
     public void setPriority(String value) {
-        priority = match(value, "Priority",
-                "Routine", "Urgent", "Emergency");
+        priority = match(value, "Priority", Priority.values());
     }
 
     public void setSpecies(String value) {
@@ -51,11 +53,11 @@ public class AppointmentFilter {
         toDate = to;
     }
 
-    public String getStatus() {
+    public AppointmentStatus getStatus() {
         return status;
     }
 
-    public String getPriority() {
+    public Priority getPriority() {
         return priority;
     }
 
@@ -79,19 +81,20 @@ public class AppointmentFilter {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    // Accepts any letter case and returns the standard spelling.
-    private String match(String value, String field, String... allowed) {
+    // Search text may use any letter case.
+    private <T> T match(String value, String field, T[] allowed) {
         String text = clean(value);
 
         if (text == null) {
             return null;
         }
-        for (String option : allowed) {
-            if (option.equalsIgnoreCase(text)) {
+        for (T option : allowed) {
+            if (option.toString().equalsIgnoreCase(text)) {
                 return option;
             }
         }
-        throw new InvalidInputException(
-                field + " must be one of: " + String.join(", ", allowed));
+        throw new InvalidInputException(field + " must be one of: "
+                + Arrays.stream(allowed).map(String::valueOf)
+                .collect(Collectors.joining(", ")));
     }
 }

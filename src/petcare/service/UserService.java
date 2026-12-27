@@ -177,8 +177,7 @@ public class UserService {
     private boolean hasOpenAppointments(Veterinarian vet) {
         return !appointments.filter(appointment ->
                         appointment.getAssignedVetId().equals(vet.getStaffId())
-                                && !"Discharged".equals(
-                                appointment.getStatus()))
+                                && !appointment.isDischarged())
                 .isEmpty();
     }
 }

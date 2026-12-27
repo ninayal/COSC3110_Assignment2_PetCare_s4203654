@@ -7,10 +7,6 @@ import petcare.model.Owner;
 import petcare.model.Pet;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -24,7 +20,7 @@ import java.util.Set;
  */
 public class PetFileHandler {
 
-    private static final Path FILE_PATH = Path.of("data", "pets.txt");
+    private final TextDataFile file = new TextDataFile("pets.txt");
 
     // Loads pet records from the text file.
     public ArrayList<Pet> loadPets(List<Owner> owners) throws IOException {
@@ -47,19 +43,9 @@ public class PetFileHandler {
         ArrayList<Pet> pets = new ArrayList<>();
         Set<String> registeredMicrochips = new HashSet<>();
 
-        if (!Files.exists(FILE_PATH)) {
-            Files.createDirectories(FILE_PATH.getParent());
-            Files.createFile(FILE_PATH);
-            return pets;
-        }
-
-        List<String> lines = Files.readAllLines(
-                FILE_PATH, StandardCharsets.UTF_8
-        );
-
         int lineNumber = 0;
 
-        for (String line : lines) {
+        for (String line : file.readLines()) {
             lineNumber++;
 
             if (line.isBlank()) {
@@ -78,10 +64,8 @@ public class PetFileHandler {
                 pets.add(pet);
 
             } catch (RuntimeException e) {
-                System.out.println(
-                        "Invalid pet at line " + lineNumber
-                                + ": " + e.getMessage()
-                );
+                file.reject(line, "Invalid pet at line " + lineNumber
+                        + ": " + e.getMessage());
             }
         }
 
@@ -168,15 +152,6 @@ public class PetFileHandler {
             lines.add(line);
         }
 
-        Files.createDirectories(FILE_PATH.getParent());
-
-        Files.write(
-                FILE_PATH,
-                lines,
-                StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING,
-                StandardOpenOption.WRITE
-        );
+        file.writeLines(lines);
     }
 }

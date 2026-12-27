@@ -145,7 +145,7 @@ public class PetService {
     private List<Appointment> openAppointments(String microchipNumber) {
         return appointments.filter(appointment ->
                 appointment.getMicrochipNumber().equals(microchipNumber)
-                        && !"Discharged".equals(appointment.getStatus()));
+                        && !appointment.isDischarged());
     }
 
     private Pet requirePet(String microchipNumber) {

@@ -2,6 +2,7 @@ package petcare.ui;
 
 import petcare.model.Appointment;
 import petcare.model.Pet;
+import petcare.model.Priority;
 import petcare.service.ReportService;
 
 import java.util.List;
@@ -11,24 +12,21 @@ import java.util.List;
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-public class DashboardMenu {
-
-    private static final String DIVIDER =
-            "------------------------------------------------";
+final class DashboardMenu {
 
     private final ReportService reportService;
 
-    public DashboardMenu(ReportService reportService) {
+    DashboardMenu(ReportService reportService) {
         this.reportService = reportService;
     }
 
     // Displays appointments that still need attention.
-    public void showTriageQueue() {
+    void showTriageQueue() {
         System.out.println();
         System.out.println(
                 ConsoleColors.heading("--- TRIAGE QUEUE ---")
         );
-        displayDivider();
+        ConsoleDisplay.divider();
 
         List<Appointment> queue = reportService.getTriageQueue();
 
@@ -43,7 +41,7 @@ public class DashboardMenu {
             displayTriageAppointment(appointment);
         }
 
-        displayDivider();
+        ConsoleDisplay.divider();
         System.out.println(
                 ConsoleColors.heading(
                         "Active appointments: " + queue.size()
@@ -53,46 +51,44 @@ public class DashboardMenu {
 
     // Displays the details of one appointment in the triage queue.
     private void displayTriageAppointment(Appointment appointment) {
-        displayDivider();
+        ConsoleDisplay.divider();
 
-        displayDetail("Appointment ID", appointment.getId());
-        displayDetail("Owner ID", appointment.getOwnerId());
-        displayDetail("Microchip", appointment.getMicrochipNumber());
-        displayDetail("Veterinarian", appointment.getAssignedVetId());
+        ConsoleDisplay.detail("Appointment ID", appointment.getId());
+        ConsoleDisplay.detail("Owner ID", appointment.getOwnerId());
+        ConsoleDisplay.detail("Microchip", appointment.getMicrochipNumber());
+        ConsoleDisplay.detail("Veterinarian", appointment.getAssignedVetId());
 
         System.out.println(
                 ConsoleColors.description("Priority: ")
                         + getPriorityColour(appointment.getPriority())
         );
 
-        displayDetail(
+        ConsoleDisplay.detail(
                 "Appointment date",
-                appointment.getAppointmentDate().toString()
+                appointment.getAppointmentDate()
         );
 
-        displayDetail("Status", appointment.getStatus());
+        ConsoleDisplay.detail("Status", appointment.getStatus());
     }
 
     // Uses different colours to make urgent appointments easier to notice.
-    private String getPriorityColour(String priority) {
-        if ("Emergency".equals(priority)) {
-            return ConsoleColors.colour(priority, ConsoleColors.RED);
-        }
+    private String getPriorityColour(Priority priority) {
+        String colour = switch (priority) {
+            case EMERGENCY -> ConsoleColors.RED;
+            case URGENT -> ConsoleColors.PEACH;
+            case ROUTINE -> ConsoleColors.SAGE;
+        };
 
-        if ("Urgent".equals(priority)) {
-            return ConsoleColors.colour(priority, ConsoleColors.ORANGE);
-        }
-
-        return ConsoleColors.colour(priority, ConsoleColors.MINT);
+        return ConsoleColors.colour(priority.toString(), colour);
     }
 
     // Displays pets with wellness plans that need attention.
-    public void showWellnessPlanAlerts() {
+    void showWellnessPlanAlerts() {
         System.out.println();
         System.out.println(
                 ConsoleColors.heading("--- WELLNESS PLAN ALERTS ---")
         );
-        displayDivider();
+        ConsoleDisplay.divider();
 
         List<Pet> upcomingAlerts =
                 reportService.getUpcomingWellnessPlanAlerts();
@@ -131,24 +127,24 @@ public class DashboardMenu {
             }
         }
 
-        displayDivider();
+        ConsoleDisplay.divider();
     }
 
     // Displays the wellness plan information for one pet.
     private void displayWellnessAlert(Pet pet, boolean expired) {
-        displayDivider();
+        ConsoleDisplay.divider();
 
-        displayDetail("Pet name", pet.getName());
-        displayDetail("Microchip", pet.getMicrochipNumber());
-        displayDetail("Species", pet.getSpecies());
-        displayDetail(
+        ConsoleDisplay.detail("Pet name", pet.getName());
+        ConsoleDisplay.detail("Microchip", pet.getMicrochipNumber());
+        ConsoleDisplay.detail("Species", pet.getSpecies());
+        ConsoleDisplay.detail(
                 "Care complexity",
-                String.valueOf(pet.getCareComplexityFactor())
+                pet.getCareComplexityFactor()
         );
-        displayDetail("Owner ID", pet.getOwnerId());
-        displayDetail(
+        ConsoleDisplay.detail("Owner ID", pet.getOwnerId());
+        ConsoleDisplay.detail(
                 "Expiry date",
-                pet.getWellnessPlanExpiryDate().toString()
+                pet.getWellnessPlanExpiryDate()
         );
 
         String alertStatus = reportService.getWellnessAlertStatus(pet);
@@ -162,18 +158,5 @@ public class DashboardMenu {
                     ConsoleColors.warning("Alert: " + alertStatus)
             );
         }
-    }
-
-    // Prints a label and its value in the same format.
-    private void displayDetail(String label, String value) {
-        System.out.println(
-                ConsoleColors.description(label + ": ")
-                        + ConsoleColors.colour(value, ConsoleColors.WHITE)
-        );
-    }
-
-    // Uses the same divider throughout the dashboard.
-    private void displayDivider() {
-        System.out.println(ConsoleColors.divider(DIVIDER));
     }
 }
