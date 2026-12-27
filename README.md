@@ -69,8 +69,8 @@ never deleted.
 
 ![UML class diagram](docs/petcare-class-diagram.png)
 
-A vector version is in [`docs/petcare-class-diagram.svg`](docs/petcare-class-diagram.svg). Getters, setters and
-private methods are left out to keep it readable.
+A vector version is in [`docs/petcare-class-diagram.svg`](docs/petcare-class-diagram.svg), and the editable
+draw.io file is [`docs/petcare-class-diagram.drawio`](docs/petcare-class-diagram.drawio).
 
 ```text
 src/petcare/
@@ -86,6 +86,7 @@ src/petcare/
 - **Inheritance:** `User` → `Staff` / `Owner`, and `Pet` → `Dog` / `Cat` / `ExoticPet`.
 - **Polymorphism:** `displayDashboard()` and `getCareComplexityFactor()` behave differently for each subclass.
 - **Interfaces:** services depend on the repository interfaces, not on the file classes.
+- **Enums:** `Priority`, `AppointmentStatus`, `Role`, `UserStatus` and `AuditAction` replace free text.
 - **Factory methods:** the type tag in each file line decides which subclass is created.
 
 ## ▶️ Getting started
@@ -120,7 +121,8 @@ Passwords are stored as plain text, as the assignment allows.
 | `data/logs.txt` | Audit log (append only) |
 
 Fields are separated by `|` and list items by `;`. Data is saved after every
-successful change and again on exit. A malformed line is reported and skipped.
+successful change and again on exit. A malformed line is reported and skipped, and it
+stays at the end of its file so it can be corrected.
 
 The sample wellness plan and appointment dates are set around **28 December 2026**.
 
