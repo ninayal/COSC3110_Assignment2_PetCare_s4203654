@@ -67,11 +67,6 @@ never deleted.
 
 ## 🧩 Design
 
-![UML class diagram](docs/petcare-class-diagram.png)
-
-A vector version is in [`docs/petcare-class-diagram.svg`](docs/petcare-class-diagram.svg), and the editable
-draw.io file is [`docs/petcare-class-diagram.drawio`](docs/petcare-class-diagram.drawio).
-
 ```text
 src/petcare/
 ├── app/          Main and the object wiring
