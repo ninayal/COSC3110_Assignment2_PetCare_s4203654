@@ -4,6 +4,7 @@ import petcare.exception.DuplicateEntityException;
 import petcare.exception.EntityConstraintException;
 import petcare.exception.EntityNotFoundException;
 import petcare.model.AuditAction;
+import petcare.model.InputRules;
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.model.Role;
@@ -163,6 +164,7 @@ public class OwnerService {
     // Restoring an owner does not bring back their pets.
     public void restoreOwner(String ownerId) {
         auth.require(Role.MANAGER);
+        InputRules.requireOwnerId(ownerId);
         Owner owner = findAnyOwnerById(ownerId);
 
         if (owner == null || owner.isActive()) {
@@ -183,7 +185,10 @@ public class OwnerService {
         return String.format("u-%05d", highest + 1);
     }
 
-    private Owner requireOwner(String ownerId) {
+    // Used when the user typed the ID, so the format is checked first.
+    public Owner requireOwner(String ownerId) {
+        auth.require(Role.MANAGER, Role.RECEPTIONIST);
+        InputRules.requireOwnerId(ownerId);
         Owner owner = findOwnerById(ownerId);
 
         if (owner == null) {
