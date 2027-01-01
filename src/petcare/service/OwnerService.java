@@ -101,7 +101,8 @@ public class OwnerService {
         auth.require(Role.MANAGER, Role.RECEPTIONIST);
         boolean ownerIdTaken = !users.filter(user ->
                         user instanceof Owner other
-                                && other.getOwnerId().equals(owner.getOwnerId()))
+                                && other.getOwnerId()
+                                .equals(owner.getOwnerId()))
                 .isEmpty();
 
         if (ownerIdTaken) {

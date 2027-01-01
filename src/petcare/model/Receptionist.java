@@ -23,11 +23,8 @@ public class Receptionist extends Staff {
 
     @Override
     public void displayDashboard() {
-        System.out.println("=== RECEPTIONIST: " + getFullName() + " ===");
-        System.out.println("- Owners and pets");
-        System.out.println("- Book appointments");
-        System.out.println("- Upgrade priority");
-        System.out.println("- Wellness plan alerts");
-        System.out.println("- Search records");
+        System.out.println("  PetCare > RECEPTIONIST");
+        System.out.println("  Welcome, " + getFullName()
+                + " - registration, bookings and priorities");
     }
 }

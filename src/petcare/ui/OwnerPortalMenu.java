@@ -42,43 +42,35 @@ final class OwnerPortalMenu {
         new ActionMenu(auth, prompts,
                 auth.getCurrentUser()::displayDashboard, "Log Out")
                 .add("My Profile and Spending", this::viewProfile, Role.OWNER)
+                .hint("loyalty tier and total spent")
                 .add("My Pets", this::viewPets, Role.OWNER)
+                .hint("with wellness plan dates")
                 .add("My Appointment History", this::viewHistory, Role.OWNER)
+                .hint("your bills, newest first")
                 .add("View Appointment by ID", this::viewAppointment,
                         Role.OWNER)
                 .show();
     }
 
     private void viewProfile() {
+        ConsoleDisplay.sectionTitle("My Profile");
         Owner owner = ownerService.getOwnProfile();
-
-        ConsoleDisplay.detail("Owner ID", owner.getOwnerId());
-        ConsoleDisplay.detail("Full name", owner.getFullName());
-        ConsoleDisplay.detail("Phone number", owner.getPhoneNumber());
-        ConsoleDisplay.detail("Email", owner.getEmail());
-        ConsoleDisplay.detail(
-                "Loyalty tier", ownerService.getLoyaltyTier(owner));
-        ConsoleDisplay.detail("Total discharged spending (VND)",
-                ConsoleDisplay.money(owner.getTotalDischargedSpending()));
+        OwnerView.card(owner, ownerService.getLoyaltyTier(owner));
     }
 
     private void viewPets() {
+        ConsoleDisplay.sectionTitle("My Pets");
         List<Pet> pets = petService.getOwnPets();
 
         if (pets.isEmpty()) {
             System.out.println(ConsoleColors.warning("No pets found."));
             return;
         }
-
-        for (Pet pet : pets) {
-            System.out.println();
-            ConsoleDisplay.petSummary(pet);
-            ConsoleDisplay.detail("Wellness expiry",
-                    pet.getWellnessPlanExpiryDate());
-        }
+        PetView.table(pets);
     }
 
     private void viewHistory() {
+        ConsoleDisplay.sectionTitle("My Appointment History");
         List<Appointment> history = appointmentService.getOwnAppointments();
 
         if (history.isEmpty()) {
@@ -86,29 +78,12 @@ final class OwnerPortalMenu {
                     ConsoleColors.warning("No appointments found."));
             return;
         }
-
-        history.forEach(this::displayBill);
+        AppointmentView.bills(history);
     }
 
     // Another owner's appointment is refused by the service.
     private void viewAppointment() {
-        String id = prompts.readInput(
-                ConsoleColors.prompt("Enter appointment ID: "));
-
-        displayBill(appointmentService.requireAppointment(id));
-    }
-
-    private void displayBill(Appointment appointment) {
-        System.out.println();
-        ConsoleDisplay.detail("Appointment ID", appointment.getId());
-        ConsoleDisplay.detail("Appointment date",
-                appointment.getAppointmentDate());
-        ConsoleDisplay.detail("Microchip", appointment.getMicrochipNumber());
-        ConsoleDisplay.detail("Priority", appointment.getPriority());
-        ConsoleDisplay.detail("Status", appointment.getStatus());
-        ConsoleDisplay.detail("Base fee",
-                ConsoleDisplay.money(appointment.getBaseFee()));
-        ConsoleDisplay.detail(
-                "Fee", ConsoleDisplay.money(appointment.getFee()));
+        String id = prompts.ask("Enter appointment ID: ");
+        AppointmentView.card(appointmentService.requireAppointment(id));
     }
 }

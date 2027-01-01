@@ -30,6 +30,7 @@ public class ConsoleMenu {
     private final UserMenu userMenu;
     private final RestoreMenu restoreMenu;
     private final ReportMenu reportMenu;
+    private final AttentionSummary attention;
 
     public ConsoleMenu(
             AuthService auth,
@@ -50,6 +51,7 @@ public class ConsoleMenu {
                 new AppointmentMenu(
                         auth, appointmentService, reportService, scanner);
         this.dashboardMenu = new DashboardMenu(reportService);
+        this.attention = new AttentionSummary(auth, reportService);
         this.auditMenu = new AuditMenu(auth, auditService, scanner);
         this.ownerPortalMenu = new OwnerPortalMenu(auth, ownerService,
                 petService, appointmentService, scanner);
@@ -82,36 +84,24 @@ public class ConsoleMenu {
     // Displays the small cat logo and the application name.
     private void displayLogo() {
         System.out.println();
-        System.out.println(
-                ConsoleColors.title("             /\\_/\\\\")
-        );
-        System.out.println(
-                ConsoleColors.title("            ( o.o )")
-                        + "       "
-                        + ConsoleColors.title("PETCARE")
-        );
-        System.out.println(
-                ConsoleColors.title("             > ^ <")
-                        + "        "
-                        + ConsoleColors.heading("VETERINARY MANAGEMENT")
-        );
+        System.out.println(ConsoleColors.title("       /\\_/\\"));
+        System.out.println(ConsoleColors.title("      ( o.o )     PETCARE"));
+        System.out.println(ConsoleColors.title("       > ^ <      ")
+                + ConsoleColors.heading("VETERINARY MANAGEMENT"));
     }
 
     // Returns false when the user wants to close the program.
     private boolean login() {
         while (true) {
-            System.out.println();
-            System.out.println(ConsoleColors.heading("--- Log In ---"));
+            ConsoleDisplay.sectionTitle("Log In");
 
-            String username = prompts.readInput(
-                    ConsoleColors.prompt("Username (or 'exit' to quit): "));
+            String username = prompts.ask("Username (or 'exit' to quit): ");
 
             if (prompts.isEndOfInput() || username.equalsIgnoreCase("exit")) {
                 return false;
             }
 
-            String password = prompts.readInput(
-                    ConsoleColors.prompt("Password: "));
+            String password = prompts.ask("Password: ");
 
             try {
                 auth.login(username, password);
@@ -127,26 +117,54 @@ public class ConsoleMenu {
 
         if (user.getRole() == Role.OWNER) {
             ownerPortalMenu.show();
-            return;
+        } else {
+            showStaffMenu(user);
         }
+    }
 
+    private void showStaffMenu(User user) {
         // Each subclass of User prints its own dashboard heading.
-        new ActionMenu(auth, prompts, user::displayDashboard, "Log Out")
+        ActionMenu menu = new ActionMenu(auth, prompts, () -> {
+            user.displayDashboard();
+            attention.print();
+        }, "Log Out");
+
+        addDailyWork(menu);
+        addManagement(menu);
+        menu.show();
+    }
+
+    // Grouped so the everyday tasks are found first.
+    private void addDailyWork(ActionMenu menu) {
+        menu.group("RECORDS")
                 .add("Owner Directory", ownerMenu::show,
                         Role.MANAGER, Role.RECEPTIONIST)
+                .hint("register and update owners")
                 .add("Pet Records", petMenu::show,
                         Role.MANAGER, Role.VET, Role.RECEPTIONIST)
+                .hint("pets and care details")
                 .add("Appointments", appointmentMenu::show,
                         Role.MANAGER, Role.VET, Role.RECEPTIONIST)
+                .hint("book, treat and search")
+                .group("NEEDS ATTENTION")
                 .add("Triage Queue", dashboardMenu::showTriageQueue,
                         Role.MANAGER, Role.VET)
+                .hint("open cases, most urgent first")
                 .add("Wellness Plan Alerts",
                         dashboardMenu::showWellnessPlanAlerts,
                         Role.MANAGER, Role.RECEPTIONIST)
+                .hint("expiring and expired plans");
+    }
+
+    private void addManagement(ActionMenu menu) {
+        menu.group("ADMINISTRATION")
                 .add("Audit Log", auditMenu::show, Role.MANAGER)
+                .hint("who changed what")
                 .add("User Accounts", userMenu::show, Role.MANAGER)
+                .hint("staff logins")
                 .add("Restore Records", restoreMenu::show, Role.MANAGER)
+                .hint("undo a deactivation")
                 .add("Reports", reportMenu::show, Role.MANAGER)
-                .show();
+                .hint("revenue and loyalty tiers");
     }
 }

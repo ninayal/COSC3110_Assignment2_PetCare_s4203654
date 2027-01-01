@@ -75,7 +75,8 @@ public class PetRepository implements PetManageable {
         try {
             fileHandler.savePets(items);
         } catch (IOException e) {
-            throw new DataAccessException("Could not save data: " + e.getMessage());
+            throw new DataAccessException(
+                    "Could not save data: " + e.getMessage());
         }
     }
 }

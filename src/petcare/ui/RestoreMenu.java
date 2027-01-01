@@ -8,6 +8,7 @@ import petcare.service.AuthService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
 import petcare.service.UserService;
+import java.util.List;
 import java.util.Scanner;
 
 /**
@@ -39,8 +40,8 @@ final class RestoreMenu {
 
     void show() {
         new ActionMenu(auth, prompts,
-                () -> System.out.println(
-                        ConsoleColors.heading("  RESTORE RECORDS")),
+                () -> ConsoleDisplay.breadcrumb(
+                        "Restore Records", auth.getCurrentUser()),
                 "Back")
                 .add("List Inactive Records", this::listInactive, Role.MANAGER)
                 .add("Restore User Account", this::restoreUser, Role.MANAGER)
@@ -50,42 +51,45 @@ final class RestoreMenu {
     }
 
     private void listInactive() {
+        listUsers(userService.getInactiveUsers());
+        listOwners(ownerService.getInactiveOwners());
+        listPets(petService.getInactivePets());
+    }
+
+    private void listUsers(List<User> users) {
         System.out.println(ConsoleColors.heading("Inactive user accounts"));
-        for (User user : userService.getInactiveUsers()) {
-            System.out.println(user.getUserId() + " | " + user.getRole()
-                    + " | " + user.getFullName());
-        }
+        ConsoleTable table =
+                new ConsoleTable("User ID", "Role", "Full name");
+        users.forEach(user -> table.row(
+                user.getUserId(), user.getRole(), user.getFullName()));
+        table.print();
+    }
 
+    private void listOwners(List<Owner> owners) {
         System.out.println(ConsoleColors.heading("Inactive owners"));
-        for (Owner owner : ownerService.getInactiveOwners()) {
-            System.out.println(
-                    owner.getOwnerId() + " | " + owner.getFullName());
-        }
+        ConsoleTable table = new ConsoleTable("Owner ID", "Full name");
+        owners.forEach(owner ->
+                table.row(owner.getOwnerId(), owner.getFullName()));
+        table.print();
+    }
 
+    private void listPets(List<Pet> pets) {
         System.out.println(ConsoleColors.heading("Inactive pets"));
-        for (Pet pet : petService.getInactivePets()) {
-            System.out.println(pet.getMicrochipNumber() + " | "
-                    + pet.getName() + " | " + pet.getSpecies()
-                    + " | care complexity " + pet.getCareComplexityFactor()
-                    + " | " + pet.getOwnerId());
-        }
+        PetView.table(pets);
     }
 
     private void restoreUser() {
-        userService.restoreUser(prompts.readInput(
-                ConsoleColors.prompt("Enter user ID: ")));
+        userService.restoreUser(prompts.ask("Enter user ID: "));
         System.out.println(ConsoleColors.success("Account restored."));
     }
 
     private void restoreOwner() {
-        ownerService.restoreOwner(prompts.readInput(
-                ConsoleColors.prompt("Enter owner ID: ")));
+        ownerService.restoreOwner(prompts.ask("Enter owner ID: "));
         System.out.println(ConsoleColors.success("Owner restored."));
     }
 
     private void restorePet() {
-        petService.restorePet(prompts.readInput(
-                ConsoleColors.prompt("Enter microchip number: ")));
+        petService.restorePet(prompts.ask("Enter microchip number: "));
         System.out.println(ConsoleColors.success("Pet restored."));
     }
 }

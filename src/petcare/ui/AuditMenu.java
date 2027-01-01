@@ -29,8 +29,8 @@ final class AuditMenu {
 
     void show() {
         new ActionMenu(auth, prompts,
-                () -> System.out.println(
-                        ConsoleColors.heading("  AUDIT LOG")),
+                () -> ConsoleDisplay.breadcrumb(
+                        "Audit Log", auth.getCurrentUser()),
                 "Back")
                 .add("View All", this::viewAll, Role.MANAGER)
                 .add("Filter by User ID", this::filterByUser, Role.MANAGER)
@@ -66,11 +66,11 @@ final class AuditMenu {
             return;
         }
 
-        for (LogEntry entry : entries) {
-            System.out.println(entry.getTimestamp()
-                    + " | " + entry.getUserId()
-                    + " | " + entry.getAction()
-                    + " | " + entry.getTargetId());
-        }
+        ConsoleTable table =
+                new ConsoleTable("Time", "User", "Action", "Target");
+        entries.forEach(entry -> table.row(entry.getTimestamp(),
+                entry.getUserId(), entry.getAction(), entry.getTargetId()));
+        table.print();
+        ConsoleDisplay.total("Entries", entries.size());
     }
 }

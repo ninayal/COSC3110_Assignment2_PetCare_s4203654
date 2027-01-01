@@ -77,7 +77,7 @@ public class AppointmentFilter {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    // Search text may use any letter case.
+    // Values are case-sensitive, the same as everywhere else.
     private <T> T match(String value, String field, T[] allowed) {
         String text = clean(value);
 
@@ -85,7 +85,7 @@ public class AppointmentFilter {
             return null;
         }
         for (T option : allowed) {
-            if (option.toString().equalsIgnoreCase(text)) {
+            if (option.toString().equals(text)) {
                 return option;
             }
         }

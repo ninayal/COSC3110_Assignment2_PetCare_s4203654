@@ -33,10 +33,9 @@ public class Owner extends User {
 
     @Override
     public void displayDashboard() {
-        System.out.println("=== PET OWNER: " + getFullName() + " ===");
-        System.out.println("- My profile and spending");
-        System.out.println("- My pets");
-        System.out.println("- My appointment history");
+        System.out.println("  PetCare > PET OWNER PORTAL");
+        System.out.println("  Welcome, " + getFullName()
+                + " - read only view of your own records");
     }
 
     public String getOwnerId() {

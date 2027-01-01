@@ -41,8 +41,8 @@ final class PetMenu {
     // The menu lists only what the current role may do.
     void show() {
         new ActionMenu(auth, prompts,
-                () -> System.out.println(
-                        ConsoleColors.heading("  PET RECORDS")),
+                () -> ConsoleDisplay.breadcrumb(
+                        "Pet Records", auth.getCurrentUser()),
                 "Back")
                 .add("Register Pet", this::addPet,
                         Role.MANAGER, Role.RECEPTIONIST)
@@ -127,79 +127,49 @@ final class PetMenu {
     // Displays the owners that can be linked to a new pet.
     private void displayRegisteredOwners(List<Owner> owners) {
         System.out.println();
-        System.out.println(
-                ConsoleColors.heading("REGISTERED OWNERS")
-        );
-        ConsoleDisplay.divider();
-
-        for (Owner owner : owners) {
-            System.out.println(
-                    ConsoleColors.colour(owner.getOwnerId(), ConsoleColors.CREAM)
-                            + " | "
-                            + ConsoleColors.colour(
-                            owner.getFullName(),
-                            ConsoleColors.WHITE
-                    )
-            );
-        }
+        System.out.println(ConsoleColors.heading("REGISTERED OWNERS"));
+        ConsoleTable table = new ConsoleTable("Owner ID", "Full name");
+        owners.forEach(owner ->
+                table.row(owner.getOwnerId(), owner.getFullName()));
+        table.print();
     }
 
-    // Gets all pets and displays their details.
     private void viewAllPets() {
         ConsoleDisplay.sectionTitle("Pet Records");
 
         List<Pet> pets = petService.getAllPets();
 
         if (pets.isEmpty()) {
-            System.out.println(
-                    ConsoleColors.warning("No pets found.")
-            );
+            System.out.println(ConsoleColors.warning("No pets found."));
             return;
         }
 
-        for (Pet pet : pets) {
-            displayPetDetails(pet);
-        }
-
-        ConsoleDisplay.divider();
-        System.out.println(
-                ConsoleColors.heading("Total pets: " + pets.size())
-        );
+        PetView.table(pets);
+        ConsoleDisplay.total("Total pets", pets.size());
     }
 
     // Finds a pet using its 10-digit microchip number.
     private void searchPet() {
         ConsoleDisplay.sectionTitle("Search Pet");
 
-        Pet pet = petService.requirePet(prompts.readInput(
-                ConsoleColors.prompt("Enter microchip number: ")));
+        Pet pet = petService.requirePet(
+                prompts.ask("Enter microchip number: "));
 
         System.out.println(ConsoleColors.success("Pet found."));
-        displayPetDetails(pet);
-    }
-
-    // Displays the details of one pet.
-    private void displayPetDetails(Pet pet) {
-        ConsoleDisplay.divider();
-        ConsoleDisplay.petSummary(pet);
-        ConsoleDisplay.detail("Owner ID", pet.getOwnerId());
-        ConsoleDisplay.detail(
-                "Wellness expiry", pet.getWellnessPlanExpiryDate());
+        PetView.card(pet);
     }
 
     // Updates a pet's name and wellness plan expiry date.
     private void updatePet() {
         ConsoleDisplay.sectionTitle("Update Pet");
 
-        String microchip = prompts.readInput(
-                ConsoleColors.prompt("Enter microchip number: "));
+        String microchip = prompts.ask("Enter microchip number: ");
         Pet pet = petService.requirePet(microchip);
 
         System.out.println(ConsoleColors.description("Current details:"));
-        displayPetDetails(pet);
+        PetView.card(pet);
 
-        String name = prompts.readInput(
-                ConsoleColors.prompt("Enter new name: "));
+        String name = prompts.ask("Enter new name: ");
         LocalDateTime expiryDate = prompts.readDate(ConsoleColors.prompt(
                 "Enter new expiry date (yyyy-MM-ddTHH:mm): "));
 
@@ -212,9 +182,8 @@ final class PetMenu {
     private void deletePet() {
         ConsoleDisplay.sectionTitle("Deactivate Pet");
 
-        String microchip = prompts.readInput(
-                ConsoleColors.prompt("Enter microchip number: "));
-        displayPetDetails(petService.requirePet(microchip));
+        String microchip = prompts.ask("Enter microchip number: ");
+        PetView.card(petService.requirePet(microchip));
 
         if (!prompts.confirmDeletion()) {
             System.out.println(

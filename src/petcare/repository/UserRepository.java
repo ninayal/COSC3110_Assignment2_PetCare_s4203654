@@ -74,7 +74,8 @@ public class UserRepository implements UserManageable {
         try {
             fileHandler.saveUsers(items);
         } catch (IOException e) {
-            throw new DataAccessException("Could not save data: " + e.getMessage());
+            throw new DataAccessException(
+                    "Could not save data: " + e.getMessage());
         }
     }
 }

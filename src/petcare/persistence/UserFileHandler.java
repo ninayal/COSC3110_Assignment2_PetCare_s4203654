@@ -36,10 +36,8 @@ public class UserFileHandler {
     public ArrayList<User> loadUsers() throws IOException {
         Map<String, String[]> ownerDetails = loadOwnerDetails();
         Set<String> linkedIds = new HashSet<>();
+        Set<String> takenKeys = new HashSet<>();
         ArrayList<User> users = new ArrayList<>();
-        Set<String> userIds = new HashSet<>();
-        Set<String> usernames = new HashSet<>();
-        Set<String> otherIds = new HashSet<>();
         int lineNumber = 0;
 
         for (String line : usersFile.readLines()) {
@@ -49,37 +47,53 @@ public class UserFileHandler {
                 continue;
             }
 
-            try {
-                User user = createUser(line.split("\\|", -1), ownerDetails);
-                String otherId = user instanceof Owner owner
-                        ? owner.getOwnerId()
-                        : ((Staff) user).getStaffId();
+            User user = parseUser(line, lineNumber, ownerDetails, takenKeys);
 
-                if (userIds.contains(user.getUserId())
-                        || usernames.contains(user.getUsername())
-                        || otherIds.contains(otherId)) {
-                    usersFile.reject(line,
-                            "Duplicate user at users.txt line " + lineNumber);
-                    continue;
-                }
-
-                userIds.add(user.getUserId());
-                usernames.add(user.getUsername());
-                otherIds.add(otherId);
+            if (user != null) {
                 users.add(user);
 
                 if (user instanceof Owner) {
                     linkedIds.add(user.getUserId());
                 }
-
-            } catch (RuntimeException e) {
-                usersFile.reject(line, "Invalid user at users.txt line "
-                        + lineNumber + ": " + e.getMessage());
             }
         }
 
         keepUnusedOwnerLines(ownerDetails, linkedIds);
         return users;
+    }
+
+    // Returns null for a line that was reported and skipped.
+    private User parseUser(
+            String line, int lineNumber,
+            Map<String, String[]> ownerDetails, Set<String> takenKeys) {
+        try {
+            User user = createUser(line.split("\\|", -1), ownerDetails);
+
+            if (claimKeys(user, takenKeys)) {
+                return user;
+            }
+            usersFile.reject(line,
+                    "Duplicate user at users.txt line " + lineNumber);
+        } catch (RuntimeException e) {
+            usersFile.reject(line, "Invalid user at users.txt line "
+                    + lineNumber + ": " + e.getMessage());
+        }
+        return null;
+    }
+
+    // User ID, username and staff or owner ID must each be unique.
+    private boolean claimKeys(User user, Set<String> takenKeys) {
+        String otherId = user instanceof Owner owner
+                ? owner.getOwnerId()
+                : ((Staff) user).getStaffId();
+        List<String> keys = List.of("user:" + user.getUserId(),
+                "name:" + user.getUsername(), "role:" + otherId);
+
+        if (keys.stream().anyMatch(takenKeys::contains)) {
+            return false;
+        }
+        takenKeys.addAll(keys);
+        return true;
     }
 
     // Factory method: the type tag decides which subclass is created.
@@ -90,37 +104,37 @@ public class UserFileHandler {
         }
 
         String type = data[0];
-        String userId = data[1];
-        String username = data[2];
-        String password = data[3];
-        String fullName = data[4];
-        String email = data[5];
         UserStatus status = UserStatus.valueOf(data[6]);
 
-        if ("OWNER".equals(type)) {
-            String[] details = ownerDetails.get(userId);
+        return "OWNER".equals(type)
+                ? createOwner(data, status, ownerDetails.get(data[1]))
+                : createStaff(type, data, status);
+    }
 
-            if (details == null) {
-                throw new IllegalArgumentException(
-                        "No owner details in owners.txt.");
-            }
-
-            return new Owner(userId, username, password, fullName, email,
-                    status, details[1], details[2]);
+    private Owner createOwner(
+            String[] data, UserStatus status, String[] details) {
+        if (details == null) {
+            throw new IllegalArgumentException(
+                    "No owner details in owners.txt.");
         }
+        return new Owner(data[1], data[2], data[3], data[4], data[5],
+                status, details[1], details[2]);
+    }
 
+    private Staff createStaff(
+            String type, String[] data, UserStatus status) {
         if (data.length != 9) {
             throw new IllegalArgumentException(
                     "Staff lines need a staff ID and shift schedule.");
         }
 
         return switch (type) {
-            case "MANAGER" -> new ClinicManager(userId, username, password,
-                    fullName, email, status, data[7], data[8]);
-            case "VET" -> new Veterinarian(userId, username, password,
-                    fullName, email, status, data[7], data[8]);
-            case "RECEPTIONIST" -> new Receptionist(userId, username, password,
-                    fullName, email, status, data[7], data[8]);
+            case "MANAGER" -> new ClinicManager(data[1], data[2], data[3],
+                    data[4], data[5], status, data[7], data[8]);
+            case "VET" -> new Veterinarian(data[1], data[2], data[3],
+                    data[4], data[5], status, data[7], data[8]);
+            case "RECEPTIONIST" -> new Receptionist(data[1], data[2], data[3],
+                    data[4], data[5], status, data[7], data[8]);
             default -> throw new IllegalArgumentException(
                     "Unknown user type: " + type);
         };

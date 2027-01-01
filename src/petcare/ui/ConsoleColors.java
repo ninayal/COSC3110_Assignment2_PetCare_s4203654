@@ -1,5 +1,8 @@
 package petcare.ui;
 
+import petcare.model.AppointmentStatus;
+import petcare.model.Priority;
+
 /**
  * Stores the colours used in the PetCare console menus.
  *
@@ -8,6 +11,7 @@ package petcare.ui;
 final class ConsoleColors {
 
     private static final String RESET_CODE = "\u001B[0m";
+    static final String BOLD = "\u001B[1m";
 
     // Colours are on by default unless the user or terminal disables them.
     private static final boolean COLOURS_ENABLED =
@@ -60,9 +64,27 @@ final class ConsoleColors {
         return colour(text, GREY);
     }
 
-    // Uses lavender for input instructions.
+    // Every question starts with the same arrow, so it is easy to spot.
     static String prompt(String text) {
-        return colour(text, LAVENDER);
+        return colour("> " + text, LAVENDER);
+    }
+
+    // Red, orange and green show how urgent a priority is.
+    static String priorityColour(Priority priority) {
+        return switch (priority) {
+            case EMERGENCY -> BOLD + RED;
+            case URGENT -> PEACH;
+            case ROUTINE -> SAGE;
+        };
+    }
+
+    // Open work stands out, finished work is quiet.
+    static String statusColour(AppointmentStatus status) {
+        return switch (status) {
+            case SCHEDULED -> CREAM;
+            case IN_TREATMENT -> LAVENDER;
+            case DISCHARGED -> GREY;
+        };
     }
 
     // Shows a successful action in sage green.

@@ -45,25 +45,16 @@ class AppContext {
 
     AppContext() throws IOException {
         PricingService pricing = new PricingService();
+        Consumer<String> warnings = loadWarnings::add;
 
         // Load order: users and owners, pets, appointments, then the log.
-        Consumer<String> warnings = loadWarnings::add;
         UserRepository users =
                 new UserRepository(new UserFileHandler(warnings));
-
-        List<Owner> owners = new ArrayList<>();
-        users.getAll().forEach(user -> {
-            if (user instanceof Owner owner) {
-                owners.add(owner);
-            }
-        });
-
-        PetRepository pets =
-                new PetRepository(new PetFileHandler(warnings), owners);
-        AppointmentLoadRules rules = new AppointmentLoadRules(
-                users.getAll(), pets.getAll(), pricing);
+        PetRepository pets = new PetRepository(
+                new PetFileHandler(warnings), ownersIn(users));
         AppointmentRepository appointments = new AppointmentRepository(
-                new AppointmentFileHandler(rules, warnings));
+                new AppointmentFileHandler(new AppointmentLoadRules(
+                        users.getAll(), pets.getAll(), pricing), warnings));
 
         auth = new AuthService(users);
         auditService = new AuditService(
@@ -84,6 +75,16 @@ class AppContext {
         // Link pets to owners and work out their spending.
         ownerService.linkPets();
         appointmentService.loadSpending();
+    }
+
+    private static List<Owner> ownersIn(UserRepository users) {
+        List<Owner> owners = new ArrayList<>();
+        users.getAll().forEach(user -> {
+            if (user instanceof Owner owner) {
+                owners.add(owner);
+            }
+        });
+        return owners;
     }
 
     // Lines that were skipped while loading.

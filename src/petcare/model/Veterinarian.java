@@ -23,10 +23,8 @@ public class Veterinarian extends Staff {
 
     @Override
     public void displayDashboard() {
-        System.out.println("=== VETERINARIAN: " + getFullName() + " ===");
-        System.out.println("- Triage queue");
-        System.out.println("- Update status of my appointments");
-        System.out.println("- Attach documents to my appointments");
-        System.out.println("- Search pets and appointments");
+        System.out.println("  PetCare > VETERINARIAN");
+        System.out.println("  Welcome, " + getFullName()
+                + " - treat your own cases, view records");
     }
 }

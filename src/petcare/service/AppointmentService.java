@@ -101,7 +101,21 @@ public class AppointmentService {
         checkBookingDates(bookingDate, appointmentDate,
                 Priority.EMERGENCY.toString().equals(priorityText), pet);
         checkIdFormats(id, ownerId, microchipNumber, vetId);
+        checkBookingParties(id, ownerId, pet, vetId);
 
+        Priority priority = Priority.fromLabel(priorityText);
+        Appointment appointment = new Appointment(
+                id, bookingDate, ownerId, microchipNumber, vetId,
+                appointmentDate, priority, baseFee,
+                pricing.getPriorityFee(baseFee, priority));
+        appointments.add(appointment);
+        audit.record(AuditAction.ADD, id);
+        return appointment;
+    }
+
+    // The ID must be new, and the owner, pet and vet must all be active.
+    private void checkBookingParties(
+            String id, String ownerId, Pet pet, String vetId) {
         if (appointments.getById(id) != null) {
             throw new DuplicateEntityException(
                     "Appointment ID already exists.");
@@ -123,15 +137,6 @@ public class AppointmentService {
             throw new EntityNotFoundException(
                     "Veterinarian does not exist or is inactive.");
         }
-
-        Priority priority = Priority.fromLabel(priorityText);
-        Appointment appointment = new Appointment(
-                id, bookingDate, ownerId, microchipNumber, vetId,
-                appointmentDate, priority, baseFee,
-                pricing.getPriorityFee(baseFee, priority));
-        appointments.add(appointment);
-        audit.record(AuditAction.ADD, id);
-        return appointment;
     }
 
     private void checkBookingDates(
@@ -141,7 +146,8 @@ public class AppointmentService {
 
         if (pet != null && !pet.isCoveredOn(appointmentDate)) {
             throw new InvalidAppointmentDateException(
-                    "Appointment must be before the wellness plan expiry date.");
+                    "Appointment must be before the wellness plan "
+                            + "expiry date.");
         }
     }
 

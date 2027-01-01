@@ -9,7 +9,6 @@ import petcare.service.ReportPeriod;
 import petcare.service.ReportService;
 import petcare.service.RevenueSummary;
 import java.time.LocalDate;
-import java.util.Map;
 import java.util.Scanner;
 
 /**
@@ -32,8 +31,8 @@ final class ReportMenu {
 
     void show() {
         new ActionMenu(auth, prompts,
-                () -> System.out.println(
-                        ConsoleColors.heading("  REPORTS")),
+                () -> ConsoleDisplay.breadcrumb(
+                        "Reports", auth.getCurrentUser()),
                 "Back")
                 .add("Revenue and Savings by Period", this::showByPeriod,
                         Role.MANAGER)
@@ -53,15 +52,25 @@ final class ReportMenu {
         RevenueSummary summary =
                 reportService.getRevenueByPeriod(date, period);
 
+        printPeriod(date, period, summary);
+    }
+
+    private void printPeriod(
+            LocalDate date, ReportPeriod period, RevenueSummary summary) {
+        System.out.println();
         System.out.println(ConsoleColors.heading(period + " REPORT: "
                 + period.getFirstDay(date) + " to "
                 + period.getLastDay(date)));
+        ConsoleDisplay.divider();
         System.out.println("Discharged appointments: "
                 + summary.getAppointmentCount());
-        System.out.printf("Total revenue (VND): %.2f%n",
-                summary.getRevenue());
-        System.out.printf("Total loyalty savings (VND): %.2f%n",
-                summary.getSavings());
+        System.out.println("Total revenue: " + ConsoleColors.colour(
+                ConsoleDisplay.money(summary.getRevenue()),
+                ConsoleColors.BOLD + ConsoleColors.CREAM));
+        System.out.println("Total loyalty savings: " + ConsoleColors.colour(
+                ConsoleDisplay.money(summary.getSavings()),
+                ConsoleColors.SAGE));
+        ConsoleDisplay.divider();
     }
 
     private ReportPeriod readPeriod() {
@@ -78,32 +87,26 @@ final class ReportMenu {
     }
 
     private void showByVeterinarian() {
-        System.out.println(
-                ConsoleColors.heading("REVENUE PER VETERINARIAN"));
+        ConsoleDisplay.sectionTitle("REVENUE PER VETERINARIAN");
+        ConsoleTable table = new ConsoleTable(
+                "Staff ID", "Veterinarian", "Discharged", "Revenue");
 
-        for (Map.Entry<Veterinarian, RevenueSummary> entry
-                : reportService.getRevenueByVeterinarian().entrySet()) {
-            Veterinarian vet = entry.getKey();
-            RevenueSummary summary = entry.getValue();
-
-            System.out.printf(
-                    "%s | %s | discharged: %d | revenue: %.2f%n",
-                    vet.getStaffId(), vet.getFullName(),
-                    summary.getAppointmentCount(), summary.getRevenue());
-        }
+        reportService.getRevenueByVeterinarian().forEach((vet, summary) ->
+                table.row(vet.getStaffId(), vet.getFullName(),
+                        summary.getAppointmentCount(),
+                        ConsoleTable.money(summary.getRevenue())));
+        table.print();
     }
 
     private void showByTier() {
-        System.out.println(ConsoleColors.heading("LOYALTY TIER SUMMARY"));
+        ConsoleDisplay.sectionTitle("LOYALTY TIER SUMMARY");
+        ConsoleTable table = new ConsoleTable(
+                "Tier", "Discharged", "Revenue", "Savings");
 
-        for (Map.Entry<LoyaltyTier, RevenueSummary> entry
-                : reportService.getTierSummary().entrySet()) {
-            RevenueSummary summary = entry.getValue();
-
-            System.out.printf(
-                    "%-8s | discharged: %d | revenue: %.2f | savings: %.2f%n",
-                    entry.getKey(), summary.getAppointmentCount(),
-                    summary.getRevenue(), summary.getSavings());
-        }
+        reportService.getTierSummary().forEach((tier, summary) ->
+                table.row(tier, summary.getAppointmentCount(),
+                        ConsoleTable.money(summary.getRevenue()),
+                        ConsoleTable.money(summary.getSavings())));
+        table.print();
     }
 }

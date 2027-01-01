@@ -63,7 +63,8 @@ public class AppointmentRepository implements AppointmentManageable {
         try {
             fileHandler.saveAppointments(items);
         } catch (IOException e) {
-            throw new DataAccessException("Could not save data: " + e.getMessage());
+            throw new DataAccessException(
+                    "Could not save data: " + e.getMessage());
         }
     }
 }

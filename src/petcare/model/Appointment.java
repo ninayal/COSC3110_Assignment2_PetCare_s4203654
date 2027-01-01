@@ -17,6 +17,8 @@ import java.util.ArrayList;
  */
 public class Appointment {
 
+    private static final double MAX_BASE_FEE = 1_000_000_000_000.0;
+
     // Basic appointment information.
     private final String id;
     private final LocalDateTime bookingDate;
@@ -226,6 +228,10 @@ public class Appointment {
         if (baseFee <= 0 || !Double.isFinite(baseFee)) {
             throw new InvalidInputException(
                     "Base fee must be greater than zero.");
+        }
+        // Larger amounts cannot be rounded to two decimals correctly.
+        if (baseFee > MAX_BASE_FEE) {
+            throw new InvalidInputException("Base fee is too large.");
         }
     }
 }

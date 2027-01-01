@@ -17,6 +17,7 @@ final class ActionMenu {
     private final Runnable header;
     private final String backLabel;
     private final List<Option> options = new ArrayList<>();
+    private String currentGroup = "";
 
     ActionMenu(
             AuthService auth,
@@ -30,8 +31,22 @@ final class ActionMenu {
         this.backLabel = backLabel;
     }
 
+    // Options added after this are listed under the group heading.
+    ActionMenu group(String name) {
+        currentGroup = name;
+        return this;
+    }
+
     ActionMenu add(String label, Runnable action, Role... allowed) {
-        options.add(new Option(label, action, allowed));
+        options.add(new Option(label, action, allowed, currentGroup, ""));
+        return this;
+    }
+
+    // A short explanation shown beside the option that was just added.
+    ActionMenu hint(String text) {
+        Option last = options.remove(options.size() - 1);
+        options.add(new Option(last.label(), last.action(), last.allowed(),
+                last.group(), text));
         return this;
     }
 
@@ -51,20 +66,39 @@ final class ActionMenu {
         }
     }
 
+    // Numbers stay the same for every role, even when some are hidden.
     private void display() {
         System.out.println();
+        ConsoleDisplay.headerRule();
         header.run();
-        ConsoleDisplay.divider();
+        ConsoleDisplay.headerRule();
+        String shownGroup = "";
 
         for (int i = 0; i < options.size(); i++) {
-            if (auth.hasRole(options.get(i).allowed())) {
-                System.out.println("  " + ConsoleColors.option(
-                        (i + 1) + ".", options.get(i).label()));
+            Option option = options.get(i);
+
+            if (!auth.hasRole(option.allowed())) {
+                continue;
             }
+            if (!option.group().equals(shownGroup)) {
+                shownGroup = option.group();
+                System.out.println(ConsoleColors.heading("  " + shownGroup));
+            }
+            printOption(i + 1, option);
         }
 
-        System.out.println("  " + ConsoleColors.option("0.", backLabel));
+        System.out.println("  " + ConsoleColors.option("[0]", backLabel));
         ConsoleDisplay.divider();
+    }
+
+    private void printOption(int number, Option option) {
+        String label = option.hint().isEmpty()
+                ? option.label()
+                : String.format("%-22s", option.label());
+
+        System.out.println("  " + ConsoleColors.option(
+                "[" + number + "]", label)
+                + ConsoleColors.description(option.hint()));
     }
 
     // Every error is caught here, so a rejected action never stops the app.
@@ -86,6 +120,7 @@ final class ActionMenu {
         prompts.displayInvalidChoice();
     }
 
-    private record Option(String label, Runnable action, Role[] allowed) {
+    private record Option(String label, Runnable action, Role[] allowed,
+                          String group, String hint) {
     }
 }

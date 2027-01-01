@@ -95,7 +95,8 @@ public class PetService {
         for (Appointment appointment : openAppointments(microchipNumber)) {
             if (!appointment.getAppointmentDate().isBefore(expiryDate)) {
                 throw new EntityConstraintException(
-                        "Expiry date cannot be before an existing appointment.");
+                        "Expiry date cannot be before an existing "
+                                + "appointment.");
             }
         }
 
@@ -113,7 +114,8 @@ public class PetService {
 
         if (!openAppointments(microchipNumber).isEmpty()) {
             throw new EntityConstraintException(
-                    "Cannot delete a pet with appointments not yet discharged.");
+                    "Cannot delete a pet with appointments not yet "
+                            + "discharged.");
         }
         pets.softDelete(microchipNumber);
         audit.record(AuditAction.SOFT_DELETE, microchipNumber);

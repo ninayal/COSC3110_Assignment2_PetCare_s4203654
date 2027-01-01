@@ -23,11 +23,8 @@ public class ClinicManager extends Staff {
 
     @Override
     public void displayDashboard() {
-        System.out.println("=== CLINIC MANAGER: " + getFullName() + " ===");
-        System.out.println("- Accounts, owners and pets");
-        System.out.println("- Appointments and triage queue");
-        System.out.println("- Wellness plan alerts");
-        System.out.println("- Reports");
-        System.out.println("- Audit log");
+        System.out.println("  PetCare > CLINIC MANAGER");
+        System.out.println("  Welcome, " + getFullName()
+                + " - full access to records, reports and audit");
     }
 }
