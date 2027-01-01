@@ -1,6 +1,5 @@
 package petcare.ui;
 
-import petcare.exception.PetCareException;
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.model.Role;
@@ -48,44 +47,39 @@ final class OwnerMenu {
 
     // Adds a new owner using the details entered by the user.
     private void addOwner() {
-        try {
-            ConsoleDisplay.sectionTitle("Add Owner");
+        ConsoleDisplay.sectionTitle("Add Owner");
 
-            String id = prompts.readInput(
-                    ConsoleColors.prompt("Enter owner ID: ")
-            );
+        String id = prompts.readInput(
+                ConsoleColors.prompt("Enter owner ID: ")
+        );
 
-            String name = prompts.readInput(
-                    ConsoleColors.prompt("Enter full name: ")
-            );
+        String name = prompts.readInput(
+                ConsoleColors.prompt("Enter full name: ")
+        );
 
-            String phone = prompts.readInput(
-                    ConsoleColors.prompt("Enter phone number: ")
-            );
+        String phone = prompts.readInput(
+                ConsoleColors.prompt("Enter phone number: ")
+        );
 
-            String email = prompts.readInput(
-                    ConsoleColors.prompt("Enter email: ")
-            );
+        String email = prompts.readInput(
+                ConsoleColors.prompt("Enter email: ")
+        );
 
-            String username = prompts.readInput(
-                    ConsoleColors.prompt("Enter username: ")
-            );
+        String username = prompts.readInput(
+                ConsoleColors.prompt("Enter username: ")
+        );
 
-            String password = prompts.readInput(
-                    ConsoleColors.prompt("Enter initial password: ")
-            );
+        String password = prompts.readInput(
+                ConsoleColors.prompt("Enter initial password: ")
+        );
 
-            Owner owner = new Owner(ownerService.getNextUserId(), username,
-                    password, name, email, UserStatus.ACTIVE, id, phone);
-            ownerService.addOwner(owner);
+        Owner owner = new Owner(ownerService.getNextUserId(), username,
+                password, name, email, UserStatus.ACTIVE, id, phone);
+        ownerService.addOwner(owner);
 
-            System.out.println(
-                    ConsoleColors.success("Owner added successfully.")
-            );
-
-        } catch (IllegalArgumentException | PetCareException e) {
-            prompts.displayError(e);
-        }
+        System.out.println(
+                ConsoleColors.success("Owner added successfully.")
+        );
     }
 
     // Gets all owners and displays their details.
@@ -115,22 +109,10 @@ final class OwnerMenu {
     private void searchOwner() {
         ConsoleDisplay.sectionTitle("Search Owner");
 
-        String id = prompts.readInput(
-                ConsoleColors.prompt("Enter owner ID: ")
-        );
+        Owner owner = ownerService.requireOwner(prompts.readInput(
+                ConsoleColors.prompt("Enter owner ID: ")));
 
-        Owner owner = ownerService.findOwnerById(id);
-
-        if (owner == null) {
-            System.out.println(
-                    ConsoleColors.warning("Owner not found.")
-            );
-            return;
-        }
-
-        System.out.println(
-                ConsoleColors.success("Owner found.")
-        );
+        System.out.println(ConsoleColors.success("Owner found."));
         displayOwnerDetails(owner);
     }
 
@@ -158,94 +140,70 @@ final class OwnerMenu {
 
     // Updates an owner's contact and login details.
     private void updateOwner() {
-        try {
-            ConsoleDisplay.sectionTitle("Update Owner");
+        ConsoleDisplay.sectionTitle("Update Owner");
 
-            String id = prompts.readInput(
-                    ConsoleColors.prompt("Enter owner ID: ")
-            );
+        String id = prompts.readInput(
+                ConsoleColors.prompt("Enter owner ID: ")
+        );
 
-            Owner owner = ownerService.findOwnerById(id);
+        Owner owner = ownerService.requireOwner(id);
 
-            if (owner == null) {
-                System.out.println(
-                        ConsoleColors.warning("Owner not found.")
-                );
-                return;
-            }
+        System.out.println(
+                ConsoleColors.description("Current details:")
+        );
+        displayOwnerDetails(owner);
 
-            System.out.println(
-                    ConsoleColors.description("Current details:")
-            );
-            displayOwnerDetails(owner);
+        String name = prompts.readInput(
+                ConsoleColors.prompt("Enter new full name: ")
+        );
 
-            String name = prompts.readInput(
-                    ConsoleColors.prompt("Enter new full name: ")
-            );
+        String phone = prompts.readInput(
+                ConsoleColors.prompt("Enter new phone number: ")
+        );
 
-            String phone = prompts.readInput(
-                    ConsoleColors.prompt("Enter new phone number: ")
-            );
+        String email = prompts.readInput(
+                ConsoleColors.prompt("Enter new email: ")
+        );
 
-            String email = prompts.readInput(
-                    ConsoleColors.prompt("Enter new email: ")
-            );
+        String username = prompts.readInput(
+                ConsoleColors.prompt("Enter new username: ")
+        );
 
-            String username = prompts.readInput(
-                    ConsoleColors.prompt("Enter new username: ")
-            );
+        String password = prompts.readInput(
+                ConsoleColors.prompt("Enter new password: ")
+        );
 
-            String password = prompts.readInput(
-                    ConsoleColors.prompt("Enter new password: ")
-            );
+        ownerService.updateOwner(
+                id, username, password, name, email, phone);
 
-            ownerService.updateOwner(
-                    id, username, password, name, email, phone);
-
-            System.out.println(
-                    ConsoleColors.success("Owner updated successfully.")
-            );
-
-        } catch (IllegalArgumentException | PetCareException e) {
-            prompts.displayError(e);
-        }
+        System.out.println(
+                ConsoleColors.success("Owner updated successfully.")
+        );
     }
 
     // Deactivates an owner after the user confirms the action.
     private void deleteOwner() {
-        try {
-            ConsoleDisplay.sectionTitle("Deactivate Owner");
+        ConsoleDisplay.sectionTitle("Deactivate Owner");
 
-            String id = prompts.readInput(
-                    ConsoleColors.prompt("Enter owner ID: ")
-            );
+        String id = prompts.readInput(
+                ConsoleColors.prompt("Enter owner ID: ")
+        );
 
-            Owner owner = ownerService.findOwnerById(id);
+        Owner owner = ownerService.requireOwner(id);
 
-            if (owner == null) {
-                System.out.println(
-                        ConsoleColors.warning("Owner not found.")
-                );
-                return;
-            }
+        ConsoleDisplay.detail("Owner name", owner.getFullName());
 
-            ConsoleDisplay.detail("Owner name", owner.getFullName());
-
-            if (!prompts.confirmDeletion()) {
-                System.out.println(
-                        ConsoleColors.warning("Deactivation cancelled.")
-                );
-                return;
-            }
-
-            ownerService.deleteOwner(id);
-
+        if (!prompts.confirmDeletion()) {
             System.out.println(
-                    ConsoleColors.success("Owner deactivated. The record is kept.")
+                    ConsoleColors.warning("Deactivation cancelled.")
             );
-
-        } catch (IllegalArgumentException | PetCareException e) {
-            prompts.displayError(e);
+            return;
         }
+
+        ownerService.deleteOwner(id);
+
+        System.out.println(
+                ConsoleColors.success("Owner deactivated. The record is kept.")
+        );
     }
 }

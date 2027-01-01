@@ -6,6 +6,7 @@ import petcare.exception.EntityNotFoundException;
 import petcare.exception.InvalidInputException;
 import petcare.model.Appointment;
 import petcare.model.AuditAction;
+import petcare.model.InputRules;
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.model.Role;
@@ -126,6 +127,7 @@ public class PetService {
     // A pet can only come back while its owner is active.
     public void restorePet(String microchipNumber) {
         auth.require(Role.MANAGER);
+        InputRules.requireMicrochip(microchipNumber);
         Pet pet = pets.getById(microchipNumber);
 
         if (pet == null || pet.isActive()) {
@@ -148,7 +150,9 @@ public class PetService {
                         && !appointment.isDischarged());
     }
 
-    private Pet requirePet(String microchipNumber) {
+    // Used when the user typed the number, so the format is checked first.
+    public Pet requirePet(String microchipNumber) {
+        InputRules.requireMicrochip(microchipNumber);
         Pet pet = findPetByMicrochip(microchipNumber);
 
         if (pet == null) {

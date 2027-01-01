@@ -27,8 +27,7 @@ public abstract class User {
             Role role,
             UserStatus status
     ) {
-        this.userId = requireFormat(
-                userId, "u-[0-9]{5}", "User ID must be u- and 5 digits.");
+        this.userId = InputRules.requireUserId(userId);
         this.role = role;
         setUsername(username);
         setPassword(password);
@@ -79,22 +78,20 @@ public abstract class User {
     }
 
     public void setUsername(String username) {
-        this.username = requireText(username, "Username");
+        this.username = InputRules.requireText(username, "Username");
     }
 
     public void setPassword(String password) {
-        this.password = requireText(password, "Password");
+        this.password = InputRules.requireText(password, "Password");
     }
 
     public void setFullName(String fullName) {
-        this.fullName = requireText(fullName, "Full name");
+        this.fullName = InputRules.requireText(fullName, "Full name");
     }
 
     public void setEmail(String email) {
-        this.email = requireFormat(
-                requireText(email, "Email"),
-                "[^@\\s]+@[^@\\s]+",
-                "Email must have one @ with text on both sides.");
+        this.email = InputRules.requireEmail(
+                InputRules.requireText(email, "Email"));
     }
 
     public void setStatus(UserStatus status) {
@@ -102,26 +99,5 @@ public abstract class User {
             throw new InvalidInputException("Status is required.");
         }
         this.status = status;
-    }
-
-    // Rejects blank text and the characters used as file separators.
-    protected static String requireText(String value, String fieldName) {
-        if (value == null || value.isBlank()) {
-            throw new InvalidInputException(fieldName + " cannot be empty.");
-        }
-        if (value.contains("|") || value.contains(";")
-                || value.contains("\n") || value.contains("\r")) {
-            throw new InvalidInputException(
-                    fieldName + " cannot contain | ; or line breaks.");
-        }
-        return value.trim();
-    }
-
-    protected static String requireFormat(
-            String value, String pattern, String message) {
-        if (value == null || !value.matches(pattern)) {
-            throw new InvalidInputException(message);
-        }
-        return value;
     }
 }

@@ -9,6 +9,7 @@ import petcare.repository.AppointmentRepository;
 import petcare.repository.AuditLogRepository;
 import petcare.repository.PetRepository;
 import petcare.repository.UserRepository;
+import petcare.service.AppointmentLoadRules;
 import petcare.service.AppointmentService;
 import petcare.service.AuditService;
 import petcare.service.AuthService;
@@ -23,6 +24,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import java.util.function.Consumer;
 
 /**
  * Loads the data and connects the repositories to the services.
@@ -39,12 +41,15 @@ class AppContext {
     private final ReportService reportService;
     private final UserService userService;
     private final DataService dataService;
+    private final List<String> loadWarnings = new ArrayList<>();
 
     AppContext() throws IOException {
         PricingService pricing = new PricingService();
 
         // Load order: users and owners, pets, appointments, then the log.
-        UserRepository users = new UserRepository(new UserFileHandler());
+        Consumer<String> warnings = loadWarnings::add;
+        UserRepository users =
+                new UserRepository(new UserFileHandler(warnings));
 
         List<Owner> owners = new ArrayList<>();
         users.getAll().forEach(user -> {
@@ -53,13 +58,16 @@ class AppContext {
             }
         });
 
-        PetRepository pets = new PetRepository(new PetFileHandler(), owners);
+        PetRepository pets =
+                new PetRepository(new PetFileHandler(warnings), owners);
+        AppointmentLoadRules rules = new AppointmentLoadRules(
+                users.getAll(), pets.getAll(), pricing);
         AppointmentRepository appointments = new AppointmentRepository(
-                new AppointmentFileHandler(pricing), owners, pets.getAll());
+                new AppointmentFileHandler(rules, warnings));
 
         auth = new AuthService(users);
         auditService = new AuditService(
-                new AuditLogRepository(new LogFileHandler()), auth);
+                new AuditLogRepository(new LogFileHandler(warnings)), auth);
         ownerService = new OwnerService(
                 users, pets, pricing, auth, auditService);
         petService = new PetService(
@@ -76,6 +84,11 @@ class AppContext {
         // Link pets to owners and work out their spending.
         ownerService.linkPets();
         appointmentService.loadSpending();
+    }
+
+    // Lines that were skipped while loading.
+    List<String> getLoadWarnings() {
+        return List.copyOf(loadWarnings);
     }
 
     ConsoleMenu createMenu(Scanner scanner) {

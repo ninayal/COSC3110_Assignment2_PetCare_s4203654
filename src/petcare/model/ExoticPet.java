@@ -23,12 +23,14 @@ public class ExoticPet extends Pet {
             boolean requiresSpecialist
     ) {
         super(microchipNumber, name, ownerId, wellnessPlanExpiryDate, active);
-        this.speciesType = requireText(speciesType, "Species type");
+        this.speciesType =
+                InputRules.requireText(speciesType, "Species type");
         this.requiresSpecialist = requiresSpecialist;
     }
 
-    public boolean isRequiresSpecialist() {
-        return requiresSpecialist;
+    @Override
+    public String getTypeDescription() {
+        return "Needs a specialist: " + (requiresSpecialist ? "Yes" : "No");
     }
 
     // Pets that need a specialist are the most complex.

@@ -6,6 +6,7 @@ import petcare.exception.EntityNotFoundException;
 import petcare.exception.InvalidInputException;
 import petcare.model.AuditAction;
 import petcare.model.ClinicManager;
+import petcare.model.InputRules;
 import petcare.model.Owner;
 import petcare.model.Receptionist;
 import petcare.model.Role;
@@ -99,6 +100,7 @@ public class UserService {
     // Soft delete: the account stays on file but cannot log in.
     public void deactivateUser(String userId) {
         auth.require(Role.MANAGER);
+        InputRules.requireUserId(userId);
         User user = users.getById(userId);
 
         if (user == null || !user.isActive()) {
@@ -128,6 +130,7 @@ public class UserService {
 
     public void restoreUser(String userId) {
         auth.require(Role.MANAGER);
+        InputRules.requireUserId(userId);
         User user = users.getById(userId);
 
         if (user == null || user.isActive()) {
@@ -163,6 +166,8 @@ public class UserService {
     }
 
     private Staff requireActiveStaff(String userId) {
+        InputRules.requireUserId(userId);
+
         if (users.getById(userId) instanceof Staff staff && staff.isActive()) {
             return staff;
         }

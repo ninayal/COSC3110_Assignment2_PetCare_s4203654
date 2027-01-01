@@ -12,7 +12,7 @@ import java.util.List;
  */
 public class Dog extends Pet {
 
-    private final String breedSize;
+    private final BreedSize breedSize;
 
     public Dog(
             String microchipNumber,
@@ -20,29 +20,24 @@ public class Dog extends Pet {
             String ownerId,
             LocalDateTime wellnessPlanExpiryDate,
             boolean active,
-            String breedSize
+            BreedSize breedSize
     ) {
         super(microchipNumber, name, ownerId, wellnessPlanExpiryDate, active);
-        if (!"Small".equals(breedSize) && !"Medium".equals(breedSize)
-                && !"Large".equals(breedSize)) {
-            throw new InvalidInputException(
-                    "Breed size must be Small, Medium or Large.");
+        if (breedSize == null) {
+            throw new InvalidInputException("Breed size cannot be empty.");
         }
         this.breedSize = breedSize;
     }
 
-    public String getBreedSize() {
-        return breedSize;
+    @Override
+    public String getTypeDescription() {
+        return "Breed size: " + breedSize;
     }
 
     // Bigger dogs need more care.
     @Override
     public double getCareComplexityFactor() {
-        return switch (breedSize) {
-            case "Small" -> 1.0;
-            case "Medium" -> 1.2;
-            default -> 1.5;
-        };
+        return breedSize.getCareFactor();
     }
 
     @Override
@@ -57,6 +52,6 @@ public class Dog extends Pet {
 
     @Override
     public List<String> getTypeDetails() {
-        return List.of(breedSize);
+        return List.of(breedSize.toString());
     }
 }

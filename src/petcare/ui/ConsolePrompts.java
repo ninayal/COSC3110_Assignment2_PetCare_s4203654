@@ -1,10 +1,13 @@
 package petcare.ui;
 
 import petcare.exception.InvalidInputException;
+import petcare.exception.PetCareException;
+import petcare.model.InputRules;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Scanner;
+import java.util.function.Function;
 
 /**
  * Handles common input and messages used by the console menus.
@@ -43,14 +46,15 @@ final class ConsolePrompts {
 
     // Reads a date and reports an error if the format is incorrect.
     LocalDateTime readDate(String prompt) {
-        String value = readInput(prompt);
+        return parseDateTime(readInput(prompt));
+    }
 
+    static LocalDateTime parseDateTime(String value) {
         try {
             return LocalDateTime.parse(value);
         } catch (DateTimeParseException e) {
             throw new InvalidInputException(
-                    "Invalid date format. Use yyyy-MM-ddTHH:mm."
-            );
+                    "Invalid date format. Use yyyy-MM-ddTHH:mm.");
         }
     }
 
@@ -84,64 +88,42 @@ final class ConsolePrompts {
         }
     }
 
-    // Asks the user to confirm before deleting a record.
+    // Asks the user to confirm before deactivating a record.
     boolean confirmDeletion() {
-        while (true) {
-            String answer = readInput(
-                    ConsoleColors.prompt("Confirm deactivation? (Y/N): ")
-            );
+        return readYesNo("Confirm deactivation? (Y/N): ");
+    }
 
+    boolean readYesNo(String question) {
+        return readUntilValid(question, answer -> {
             if (answer.equalsIgnoreCase("Y")) {
                 return true;
             }
-
             if (answer.equalsIgnoreCase("N")) {
                 return false;
             }
-
-            System.out.println(
-                    ConsoleColors.warning("Please enter Y or N.")
-            );
-        }
+            throw new InvalidInputException("Please enter Y or N.");
+        });
     }
 
-    // Keeps asking until the user enters non-empty text.
-    String readNonBlankText(String prompt, String fieldName) {
-        while (true) {
-            String value = readInput(prompt);
+    // Keeps asking until the text can be saved to a data file.
+    String readText(String question, String fieldName) {
+        return readUntilValid(question,
+                value -> InputRules.requireText(value, fieldName));
+    }
 
-            if (value.isBlank()) {
-                System.out.println(
-                        ConsoleColors.error(
-                                fieldName + " cannot be empty."
-                        )
-                );
-            } else if (value.contains("|") || value.contains("\n")
-                    || value.contains("\r")) {
-                System.out.println(
-                        ConsoleColors.error(
-                                fieldName + " contains invalid characters."
-                        )
-                );
-            } else {
-                return value;
+    // Asks again until the answer is accepted. Typing "cancel", or running
+    // out of input, stops the whole form instead of looping.
+    <T> T readUntilValid(String question, Function<String, T> parser) {
+        while (true) {
+            String answer = readInput(ConsoleColors.prompt(question));
+
+            if (endOfInput || answer.equalsIgnoreCase("cancel")) {
+                throw new InputCancelledException();
             }
-        }
-    }
-
-    // Keeps asking until the user enters a valid date.
-    LocalDateTime readDateWithRetry(String prompt) {
-        while (true) {
-            String value = readInput(prompt);
-
             try {
-                return LocalDateTime.parse(value);
-            } catch (DateTimeParseException e) {
-                System.out.println(
-                        ConsoleColors.error(
-                                "Invalid date format. Use yyyy-MM-ddTHH:mm."
-                        )
-                );
+                return parser.apply(answer);
+            } catch (PetCareException | IllegalArgumentException e) {
+                displayError(e);
             }
         }
     }

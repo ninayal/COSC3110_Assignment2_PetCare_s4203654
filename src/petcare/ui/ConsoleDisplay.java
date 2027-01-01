@@ -1,5 +1,7 @@
 package petcare.ui;
 
+import petcare.model.Pet;
+
 /**
  * Screen layout shared by all the menus, so every screen looks the same.
  *
@@ -28,6 +30,16 @@ final class ConsoleDisplay {
         System.out.println(ConsoleColors.description(label + ": ")
                 + ConsoleColors.colour(
                 String.valueOf(value), ConsoleColors.WHITE));
+    }
+
+    // The pet lines shared by the screens that show pet details.
+    static void petSummary(Pet pet) {
+        detail("Microchip", pet.getMicrochipNumber());
+        detail("Name", pet.getName());
+        detail("Species", pet.getSpecies());
+        System.out.println(
+                ConsoleColors.description(pet.getTypeDescription()));
+        detail("Care complexity", pet.getCareComplexityFactor());
     }
 
     static String money(double amount) {

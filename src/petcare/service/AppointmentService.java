@@ -9,6 +9,7 @@ import petcare.exception.UnauthorizedAccessException;
 import petcare.model.Appointment;
 import petcare.model.AppointmentStatus;
 import petcare.model.AuditAction;
+import petcare.model.InputRules;
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.model.Priority;
@@ -96,8 +97,10 @@ public class AppointmentService {
                 LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         Pet pet = petService.findPetByMicrochip(microchipNumber);
 
+        // Order required by the clinic: date rules, then input rules.
         checkBookingDates(bookingDate, appointmentDate,
                 Priority.EMERGENCY.toString().equals(priorityText), pet);
+        checkIdFormats(id, ownerId, microchipNumber, vetId);
 
         if (appointments.getById(id) != null) {
             throw new DuplicateEntityException(
@@ -134,21 +137,20 @@ public class AppointmentService {
     private void checkBookingDates(
             LocalDateTime bookingDate, LocalDateTime appointmentDate,
             boolean emergency, Pet pet) {
-        if (appointmentDate.toLocalDate()
-                .isBefore(bookingDate.toLocalDate())) {
-            throw new InvalidAppointmentDateException(
-                    "Appointment date cannot be before the booking day.");
-        }
-        if (emergency && !appointmentDate.toLocalDate()
-                .equals(bookingDate.toLocalDate())) {
-            throw new InvalidAppointmentDateException(
-                    "Emergency appointments must be on the booking date.");
-        }
-        if (pet != null && !appointmentDate
-                .isBefore(pet.getWellnessPlanExpiryDate())) {
+        Appointment.checkDateRules(bookingDate, appointmentDate, emergency);
+
+        if (pet != null && !pet.isCoveredOn(appointmentDate)) {
             throw new InvalidAppointmentDateException(
                     "Appointment must be before the wellness plan expiry date.");
         }
+    }
+
+    private void checkIdFormats(
+            String id, String ownerId, String microchipNumber, String vetId) {
+        InputRules.requireAppointmentId(id);
+        InputRules.requireOwnerId(ownerId);
+        InputRules.requireMicrochip(microchipNumber);
+        InputRules.requireStaffId(vetId);
     }
 
     public void updateAppointmentStatus(
@@ -223,6 +225,7 @@ public class AppointmentService {
     // Staff can read any appointment, an owner only their own.
     public Appointment requireAppointment(String appointmentId) {
         User user = auth.getCurrentUser();
+        InputRules.requireAppointmentId(appointmentId);
         Appointment appointment = appointments.getById(appointmentId);
 
         if (appointment == null) {

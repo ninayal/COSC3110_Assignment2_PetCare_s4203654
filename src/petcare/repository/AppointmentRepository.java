@@ -4,8 +4,6 @@ import petcare.exception.DataAccessException;
 import petcare.exception.DuplicateEntityException;
 import petcare.exception.EntityNotFoundException;
 import petcare.model.Appointment;
-import petcare.model.Owner;
-import petcare.model.Pet;
 import petcare.persistence.AppointmentFileHandler;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -21,13 +19,10 @@ public class AppointmentRepository implements AppointmentManageable {
     private final AppointmentFileHandler fileHandler;
     private final ArrayList<Appointment> items;
 
-    public AppointmentRepository(
-            AppointmentFileHandler fileHandler,
-            List<Owner> owners,
-            List<Pet> pets
-    ) throws IOException {
+    public AppointmentRepository(AppointmentFileHandler fileHandler)
+            throws IOException {
         this.fileHandler = fileHandler;
-        this.items = fileHandler.loadAppointments(owners, pets);
+        this.items = fileHandler.loadAppointments();
     }
 
     @Override

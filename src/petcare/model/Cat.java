@@ -24,8 +24,9 @@ public class Cat extends Pet {
         this.indoorOnly = indoorOnly;
     }
 
-    public boolean isIndoorOnly() {
-        return indoorOnly;
+    @Override
+    public String getTypeDescription() {
+        return "Indoor only: " + (indoorOnly ? "Yes" : "No");
     }
 
     // Cats that go outside have a higher risk.

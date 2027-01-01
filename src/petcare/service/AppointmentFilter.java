@@ -2,6 +2,7 @@ package petcare.service;
 
 import petcare.exception.InvalidInputException;
 import petcare.model.AppointmentStatus;
+import petcare.model.InputRules;
 import petcare.model.Priority;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -35,12 +36,7 @@ public class AppointmentFilter {
 
     public void setOwnerId(String value) {
         String text = clean(value);
-
-        if (text != null && !text.matches("o-[0-9]{7}")) {
-            throw new InvalidInputException(
-                    "Owner ID must be o- and 7 digits.");
-        }
-        ownerId = text;
+        ownerId = text == null ? null : InputRules.requireOwnerId(text);
     }
 
     // Both ends of the date range are included.

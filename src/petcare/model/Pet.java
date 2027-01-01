@@ -26,17 +26,9 @@ public abstract class Pet {
             LocalDateTime wellnessPlanExpiryDate,
             boolean active
     ) {
-        if (microchipNumber == null
-                || !microchipNumber.matches("[0-9]{10}")) {
-            throw new InvalidInputException(
-                    "Microchip number must contain exactly 10 digits.");
-        }
-        if (ownerId == null || !ownerId.matches("o-[0-9]{7}")) {
-            throw new InvalidInputException("Invalid owner ID.");
-        }
-
-        this.microchipNumber = microchipNumber;
-        this.ownerId = ownerId;
+        this.microchipNumber =
+                InputRules.requireMicrochip(microchipNumber);
+        this.ownerId = InputRules.requireOwnerId(ownerId);
         this.active = active;
 
         setName(name);
@@ -48,6 +40,9 @@ public abstract class Pet {
 
     /** Returns the species shown in records and searches. */
     public abstract String getSpecies();
+
+    /** Returns the detail that only this type of pet has, for the screen. */
+    public abstract String getTypeDescription();
 
     /** Returns the type tag used in pets.txt. */
     public abstract String getTypeTag();
@@ -80,7 +75,7 @@ public abstract class Pet {
     }
 
     public void setName(String name) {
-        this.name = requireText(name, "Pet name");
+        this.name = InputRules.requireText(name, "Pet name");
     }
 
     public void setWellnessPlanExpiryDate(LocalDateTime expiryDate) {
@@ -91,16 +86,8 @@ public abstract class Pet {
         this.wellnessPlanExpiryDate = expiryDate;
     }
 
-    // Checks that text fields are not empty and will not break the file.
-    protected static String requireText(String value, String fieldName) {
-        if (value == null || value.isBlank()) {
-            throw new InvalidInputException(fieldName + " cannot be empty.");
-        }
-        if (value.contains("|") || value.contains(";")
-                || value.contains("\n") || value.contains("\r")) {
-            throw new InvalidInputException(
-                    fieldName + " cannot contain | ; or line breaks.");
-        }
-        return value.trim();
+    // A visit is only covered before the wellness plan expires.
+    public boolean isCoveredOn(LocalDateTime date) {
+        return date.isBefore(wellnessPlanExpiryDate);
     }
 }

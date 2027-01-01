@@ -1,9 +1,12 @@
 package petcare.ui;
 
-import petcare.exception.PetCareException;
+import petcare.exception.DuplicateEntityException;
+import petcare.exception.InvalidInputException;
+import petcare.model.BreedSize;
 import petcare.model.Cat;
 import petcare.model.Dog;
 import petcare.model.ExoticPet;
+import petcare.model.InputRules;
 import petcare.model.Owner;
 import petcare.model.Pet;
 import petcare.model.Role;
@@ -55,153 +58,70 @@ final class PetMenu {
 
     // Registers a new pet and links it to an existing owner.
     private void addPet() {
-        try {
-            ConsoleDisplay.sectionTitle("Register Pet");
+        ConsoleDisplay.sectionTitle("Register Pet");
+        List<Owner> owners = ownerService.getAllOwners();
 
-            String microchip;
-
-            // Checks the microchip format and makes sure it is unique.
-            while (true) {
-                microchip = prompts.readInput(
-                        ConsoleColors.prompt("Enter microchip number: ")
-                );
-
-                if (!microchip.matches("[0-9]{10}")) {
-                    System.out.println(
-                            ConsoleColors.error(
-                                    "Microchip number must contain exactly 10 digits."
-                            )
-                    );
-                    continue;
-                }
-
-                if (petService.isMicrochipTaken(microchip)) {
-                    System.out.println(
-                            ConsoleColors.error(
-                                    "Microchip number already exists."
-                            )
-                    );
-                    continue;
-                }
-
-                break;
-            }
-
-            String name = prompts.readNonBlankText(
-                    ConsoleColors.prompt("Enter pet name: "),
-                    "Pet name"
-            );
-
-            String type;
-
-            while (true) {
-                type = prompts.readInput(ConsoleColors.prompt(
-                        "Pet type (1. Dog, 2. Cat, 3. Exotic): "));
-
-                if (type.matches("[1-3]")) {
-                    break;
-                }
-
-                prompts.displayInvalidChoice();
-            }
-
-            List<Owner> owners = ownerService.getAllOwners();
-
-            if (owners.isEmpty()) {
-                System.out.println(
-                        ConsoleColors.warning(
-                                "No owners registered. Please add an owner first."
-                        )
-                );
-                return;
-            }
-
-            displayRegisteredOwners(owners);
-
-            String ownerId;
-
-            // Checks that the owner ID has the correct format and exists.
-            while (true) {
-                ownerId = prompts.readInput(
-                        ConsoleColors.prompt("Enter owner ID: ")
-                );
-
-                if (!ownerId.matches("o-[0-9]{7}")) {
-                    System.out.println(
-                            ConsoleColors.error(
-                                    "Invalid owner ID. Use o- followed by 7 digits."
-                            )
-                    );
-                    continue;
-                }
-
-                if (ownerService.findOwnerById(ownerId) == null) {
-                    System.out.println(
-                            ConsoleColors.error("Owner does not exist.")
-                    );
-                    continue;
-                }
-
-                break;
-            }
-
-            LocalDateTime expiryDate = prompts.readDateWithRetry(
-                    ConsoleColors.prompt(
-                            "Enter wellness plan expiry date (yyyy-MM-ddTHH:mm): "
-                    )
-            );
-
-            Pet pet = createPet(
-                    type, microchip, name, ownerId, expiryDate);
-
-            petService.addPet(pet);
-
-            System.out.println(
-                    ConsoleColors.success("Pet registered successfully.")
-            );
-
-        } catch (IllegalArgumentException | PetCareException e) {
-            prompts.displayError(e);
+        if (owners.isEmpty()) {
+            System.out.println(ConsoleColors.warning(
+                    "No owners registered. Please add an owner first."));
+            return;
         }
+        System.out.println(ConsoleColors.description(
+                "Type cancel at any question to stop."));
+
+        String microchip = prompts.readUntilValid(
+                "Enter microchip number: ", this::checkNewMicrochip);
+        String name = prompts.readText("Enter pet name: ", "Pet name");
+        String type = prompts.readUntilValid(
+                "Pet type (1. Dog, 2. Cat, 3. Exotic): ", this::checkPetType);
+
+        displayRegisteredOwners(owners);
+        String ownerId = prompts.readUntilValid("Enter owner ID: ",
+                value -> ownerService.requireOwner(value).getOwnerId());
+        LocalDateTime expiryDate = prompts.readUntilValid(
+                "Enter wellness plan expiry date (yyyy-MM-ddTHH:mm): ",
+                ConsolePrompts::parseDateTime);
+
+        petService.addPet(
+                createPet(type, microchip, name, ownerId, expiryDate));
+        System.out.println(
+                ConsoleColors.success("Pet registered successfully."));
+    }
+
+    // A microchip must be 10 digits and not used by any other pet.
+    private String checkNewMicrochip(String value) {
+        InputRules.requireMicrochip(value);
+
+        if (petService.isMicrochipTaken(value)) {
+            throw new DuplicateEntityException(
+                    "Microchip number already exists.");
+        }
+        return value;
+    }
+
+    private String checkPetType(String value) {
+        if (!value.matches("[1-3]")) {
+            throw new InvalidInputException("Please choose 1, 2 or 3.");
+        }
+        return value;
     }
 
     // Asks for the extra details and creates the chosen type of pet.
     private Pet createPet(
             String type, String microchip, String name,
             String ownerId, LocalDateTime expiryDate) {
-        if ("1".equals(type)) {
-            String breedSize = prompts.readInput(ConsoleColors.prompt(
-                    "Breed size (Small, Medium, Large): "));
-            return new Dog(microchip, name, ownerId, expiryDate,
-                    true, breedSize);
-        }
-
-        if ("2".equals(type)) {
-            return new Cat(microchip, name, ownerId, expiryDate,
-                    true, readYesNo("Indoor only? (Y/N): "));
-        }
-
-        String speciesType = prompts.readNonBlankText(
-                ConsoleColors.prompt("Species (e.g. Rabbit): "), "Species");
-        return new ExoticPet(microchip, name, ownerId, expiryDate,
-                true, speciesType, readYesNo("Requires specialist? (Y/N): "));
-    }
-
-    private boolean readYesNo(String question) {
-        while (true) {
-            String answer = prompts.readInput(ConsoleColors.prompt(question));
-
-            if (answer.equalsIgnoreCase("Y")) {
-                return true;
-            }
-
-            if (answer.equalsIgnoreCase("N") || prompts.isEndOfInput()) {
-                return false;
-            }
-
-            System.out.println(
-                    ConsoleColors.warning("Please enter Y or N."));
-        }
+        return switch (type) {
+            case "1" -> new Dog(microchip, name, ownerId, expiryDate, true,
+                    prompts.readUntilValid(
+                            "Breed size (Small, Medium, Large): ",
+                            BreedSize::fromLabel));
+            case "2" -> new Cat(microchip, name, ownerId, expiryDate, true,
+                    prompts.readYesNo("Indoor only? (Y/N): "));
+            default -> new ExoticPet(microchip, name, ownerId, expiryDate,
+                    true,
+                    prompts.readText("Species (e.g. Rabbit): ", "Species"),
+                    prompts.readYesNo("Requires specialist? (Y/N): "));
+        };
     }
 
     // Displays the owners that can be linked to a new pet.
@@ -251,131 +171,59 @@ final class PetMenu {
     private void searchPet() {
         ConsoleDisplay.sectionTitle("Search Pet");
 
-        String microchip = prompts.readInput(
-                ConsoleColors.prompt("Enter microchip number: ")
-        );
+        Pet pet = petService.requirePet(prompts.readInput(
+                ConsoleColors.prompt("Enter microchip number: ")));
 
-        if (!microchip.matches("[0-9]{10}")) {
-            System.out.println(
-                    ConsoleColors.error(
-                            "Invalid microchip number. Enter exactly 10 digits."
-                    )
-            );
-            return;
-        }
-
-        Pet pet = petService.findPetByMicrochip(microchip);
-
-        if (pet == null) {
-            System.out.println(
-                    ConsoleColors.warning("Pet not found.")
-            );
-            return;
-        }
-
-        System.out.println(
-                ConsoleColors.success("Pet found.")
-        );
+        System.out.println(ConsoleColors.success("Pet found."));
         displayPetDetails(pet);
     }
 
     // Displays the details of one pet.
     private void displayPetDetails(Pet pet) {
         ConsoleDisplay.divider();
-
-        ConsoleDisplay.detail("Microchip", pet.getMicrochipNumber());
-        ConsoleDisplay.detail("Name", pet.getName());
-        ConsoleDisplay.detail("Species", pet.getSpecies());
-        ConsoleDisplay.detail(
-                "Care complexity",
-                pet.getCareComplexityFactor()
-        );
+        ConsoleDisplay.petSummary(pet);
         ConsoleDisplay.detail("Owner ID", pet.getOwnerId());
         ConsoleDisplay.detail(
-                "Wellness expiry",
-                pet.getWellnessPlanExpiryDate()
-        );
+                "Wellness expiry", pet.getWellnessPlanExpiryDate());
     }
 
     // Updates a pet's name and wellness plan expiry date.
     private void updatePet() {
-        try {
-            ConsoleDisplay.sectionTitle("Update Pet");
+        ConsoleDisplay.sectionTitle("Update Pet");
 
-            String microchip = prompts.readInput(
-                    ConsoleColors.prompt("Enter microchip number: ")
-            );
+        String microchip = prompts.readInput(
+                ConsoleColors.prompt("Enter microchip number: "));
+        Pet pet = petService.requirePet(microchip);
 
-            Pet pet = petService.findPetByMicrochip(microchip);
+        System.out.println(ConsoleColors.description("Current details:"));
+        displayPetDetails(pet);
 
-            if (pet == null) {
-                System.out.println(
-                        ConsoleColors.warning("Pet not found.")
-                );
-                return;
-            }
+        String name = prompts.readInput(
+                ConsoleColors.prompt("Enter new name: "));
+        LocalDateTime expiryDate = prompts.readDate(ConsoleColors.prompt(
+                "Enter new expiry date (yyyy-MM-ddTHH:mm): "));
 
-            System.out.println(
-                    ConsoleColors.description("Current details:")
-            );
-            displayPetDetails(pet);
-
-            String name = prompts.readInput(
-                    ConsoleColors.prompt("Enter new name: ")
-            );
-
-            LocalDateTime expiryDate = prompts.readDate(
-                    ConsoleColors.prompt(
-                            "Enter new expiry date (yyyy-MM-ddTHH:mm): "
-                    )
-            );
-
-            petService.updatePet(microchip, name, expiryDate);
-
-            System.out.println(
-                    ConsoleColors.success("Pet updated successfully.")
-            );
-
-        } catch (IllegalArgumentException | PetCareException e) {
-            prompts.displayError(e);
-        }
+        petService.updatePet(microchip, name, expiryDate);
+        System.out.println(
+                ConsoleColors.success("Pet updated successfully."));
     }
 
     // Deactivates a pet after the user confirms the action.
     private void deletePet() {
-        try {
-            ConsoleDisplay.sectionTitle("Deactivate Pet");
+        ConsoleDisplay.sectionTitle("Deactivate Pet");
 
-            String microchip = prompts.readInput(
-                    ConsoleColors.prompt("Enter microchip number: ")
-            );
+        String microchip = prompts.readInput(
+                ConsoleColors.prompt("Enter microchip number: "));
+        displayPetDetails(petService.requirePet(microchip));
 
-            Pet pet = petService.findPetByMicrochip(microchip);
-
-            if (pet == null) {
-                System.out.println(
-                        ConsoleColors.warning("Pet not found.")
-                );
-                return;
-            }
-
-            displayPetDetails(pet);
-
-            if (!prompts.confirmDeletion()) {
-                System.out.println(
-                        ConsoleColors.warning("Deactivation cancelled.")
-                );
-                return;
-            }
-
-            petService.deletePet(microchip);
-
+        if (!prompts.confirmDeletion()) {
             System.out.println(
-                    ConsoleColors.success("Pet deactivated. The record is kept.")
-            );
-
-        } catch (IllegalArgumentException | PetCareException e) {
-            prompts.displayError(e);
+                    ConsoleColors.warning("Deactivation cancelled."));
+            return;
         }
+
+        petService.deletePet(microchip);
+        System.out.println(ConsoleColors.success(
+                "Pet deactivated. The record is kept."));
     }
 }

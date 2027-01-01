@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Reads and writes user accounts and owner details.
@@ -23,8 +24,13 @@ import java.util.Set;
  */
 public class UserFileHandler {
 
-    private final TextDataFile usersFile = new TextDataFile("users.txt");
-    private final TextDataFile ownersFile = new TextDataFile("owners.txt");
+    private final TextDataFile usersFile;
+    private final TextDataFile ownersFile;
+
+    public UserFileHandler(Consumer<String> warnings) {
+        this.usersFile = new TextDataFile("users.txt", warnings);
+        this.ownersFile = new TextDataFile("owners.txt", warnings);
+    }
 
     // Loads every account. Bad lines are reported and skipped.
     public ArrayList<User> loadUsers() throws IOException {

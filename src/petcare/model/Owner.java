@@ -26,8 +26,7 @@ public class Owner extends User {
             String phoneNumber
     ) {
         super(userId, username, password, fullName, email, Role.OWNER, status);
-        this.ownerId = requireFormat(
-                ownerId, "o-[0-9]{7}", "Owner ID must be o- and 7 digits.");
+        this.ownerId = InputRules.requireOwnerId(ownerId);
         setPhoneNumber(phoneNumber);
         this.pets = new ArrayList<>();
     }
@@ -49,10 +48,8 @@ public class Owner extends User {
     }
 
     public void setPhoneNumber(String phoneNumber) {
-        this.phoneNumber = requireFormat(
-                phoneNumber == null ? null : phoneNumber.trim(),
-                "[0-9]{10}",
-                "Phone number must contain exactly 10 digits.");
+        this.phoneNumber = InputRules.requirePhone(
+                phoneNumber == null ? null : phoneNumber.trim());
     }
 
     // Returns a copy so the list cannot be changed from outside.

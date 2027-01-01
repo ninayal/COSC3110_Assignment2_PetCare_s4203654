@@ -2,14 +2,11 @@ package petcare.persistence;
 
 import petcare.model.AuditAction;
 import petcare.model.LogEntry;
+
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Reads and adds to the audit log file: timestamp|userId|action|targetId
@@ -18,20 +15,18 @@ import java.util.List;
  */
 public class LogFileHandler {
 
-    private static final Path LOGS_PATH = Path.of("data", "logs.txt");
+    private final TextDataFile file;
+
+    public LogFileHandler(Consumer<String> warnings) {
+        this.file = new TextDataFile("logs.txt", warnings);
+    }
 
     // Loads every entry. Bad lines are reported and skipped.
     public ArrayList<LogEntry> loadEntries() throws IOException {
         ArrayList<LogEntry> entries = new ArrayList<>();
-
-        if (!Files.exists(LOGS_PATH)) {
-            return entries;
-        }
-
         int lineNumber = 0;
 
-        for (String line :
-                Files.readAllLines(LOGS_PATH, StandardCharsets.UTF_8)) {
+        for (String line : file.readLines()) {
             lineNumber++;
 
             if (line.isBlank()) {
@@ -39,36 +34,34 @@ public class LogFileHandler {
             }
 
             try {
-                String[] data = line.split("\\|", -1);
-
-                if (data.length != 4) {
-                    throw new IllegalArgumentException("Wrong field count.");
-                }
-
-                entries.add(new LogEntry(
-                        LocalDateTime.parse(data[0]),
-                        data[1],
-                        AuditAction.valueOf(data[2]),
-                        data[3]));
-
+                entries.add(parseEntry(line));
             } catch (RuntimeException e) {
-                System.out.println("Invalid entry at logs.txt line "
+                file.warn("Invalid entry at logs.txt line "
                         + lineNumber + ": " + e.getMessage());
             }
         }
         return entries;
     }
 
-    // Only adds to the end, so old entries are never rewritten.
+    private LogEntry parseEntry(String line) {
+        String[] data = line.split("\\|", -1);
+
+        if (data.length != 4) {
+            throw new IllegalArgumentException("Wrong field count.");
+        }
+
+        return new LogEntry(
+                LocalDateTime.parse(data[0]),
+                data[1],
+                AuditAction.valueOf(data[2]),
+                data[3]);
+    }
+
     public void appendEntry(LogEntry entry) throws IOException {
-        String line = String.join("|",
+        file.appendLine(String.join("|",
                 entry.getTimestamp().toString(),
                 entry.getUserId(),
                 entry.getAction().name(),
-                entry.getTargetId());
-
-        Files.createDirectories(LOGS_PATH.getParent());
-        Files.write(LOGS_PATH, List.of(line), StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                entry.getTargetId()));
     }
 }

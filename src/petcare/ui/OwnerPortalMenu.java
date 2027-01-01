@@ -72,11 +72,7 @@ final class OwnerPortalMenu {
 
         for (Pet pet : pets) {
             System.out.println();
-            ConsoleDisplay.detail("Microchip", pet.getMicrochipNumber());
-            ConsoleDisplay.detail("Name", pet.getName());
-            ConsoleDisplay.detail("Species", pet.getSpecies());
-            ConsoleDisplay.detail("Care complexity",
-                    pet.getCareComplexityFactor());
+            ConsoleDisplay.petSummary(pet);
             ConsoleDisplay.detail("Wellness expiry",
                     pet.getWellnessPlanExpiryDate());
         }

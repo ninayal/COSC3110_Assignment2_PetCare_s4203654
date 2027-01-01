@@ -22,8 +22,7 @@ public abstract class Staff extends User {
             String shiftSchedule
     ) {
         super(userId, username, password, fullName, email, role, status);
-        this.staffId = requireFormat(
-                staffId, "s-[0-9]{5}", "Staff ID must be s- and 5 digits.");
+        this.staffId = InputRules.requireStaffId(staffId);
         setShiftSchedule(shiftSchedule);
     }
 
@@ -36,6 +35,7 @@ public abstract class Staff extends User {
     }
 
     public void setShiftSchedule(String shiftSchedule) {
-        this.shiftSchedule = requireText(shiftSchedule, "Shift schedule");
+        this.shiftSchedule =
+                InputRules.requireText(shiftSchedule, "Shift schedule");
     }
 }

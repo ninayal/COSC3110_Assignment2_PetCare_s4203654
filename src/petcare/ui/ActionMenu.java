@@ -75,6 +75,8 @@ final class ActionMenu {
                     // A hidden number is refused, not run.
                     auth.require(options.get(i).allowed());
                     options.get(i).action().run();
+                } catch (InputCancelledException e) {
+                    System.out.println(ConsoleColors.warning("Cancelled."));
                 } catch (RuntimeException e) {
                     prompts.displayError(e);
                 }

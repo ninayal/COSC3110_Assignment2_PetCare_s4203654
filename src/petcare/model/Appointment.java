@@ -48,15 +48,17 @@ public class Appointment {
             double baseFee,
             double fee
     ) {
-        validateBookingDate(bookingDate);
-        validateAppointmentDate(bookingDate, appointmentDate);
-        validatePriority(priority);
-        validateEmergencyDate(bookingDate, appointmentDate, priority);
-        validateId(id);
-        validateOwnerId(ownerId);
-        validateMicrochipNumber(microchipNumber);
-        validateVetId(assignedVetId);
-        validateBaseFee(baseFee);
+        if (bookingDate == null) {
+            throw new InvalidInputException("Booking date cannot be empty.");
+        }
+        checkDateRules(bookingDate, appointmentDate,
+                priority == Priority.EMERGENCY);
+        requirePriority(priority);
+        InputRules.requireAppointmentId(id);
+        InputRules.requireOwnerId(ownerId);
+        InputRules.requireMicrochip(microchipNumber);
+        InputRules.requireStaffId(assignedVetId);
+        requireValidBaseFee(baseFee);
 
         this.id = id;
         this.bookingDate = bookingDate;
@@ -179,14 +181,15 @@ public class Appointment {
                     "Cannot change priority after discharge.");
         }
 
-        validatePriority(newPriority);
+        requirePriority(newPriority);
 
         if (!newPriority.isHigherThan(priority)) {
             throw new InvalidPriorityUpgradeException(
                     "Priority can only be upgraded.");
         }
 
-        validateEmergencyDate(bookingDate, appointmentDate, newPriority);
+        checkDateRules(bookingDate, appointmentDate,
+                newPriority == Priority.EMERGENCY);
     }
 
     public void upgradePriority(Priority newPriority, double newFee) {
@@ -195,72 +198,31 @@ public class Appointment {
         fee = newFee;
     }
 
-    // Private validation methods
+    // Validation
 
-    private void validateId(String id) {
-        if (id == null || !id.matches("a-[0-9]{10}")) {
-            throw new InvalidInputException("Invalid appointment ID.");
-        }
-    }
-
-    private void validateBookingDate(LocalDateTime bookingDate) {
-        if (bookingDate == null) {
-            throw new InvalidInputException("Booking date cannot be empty.");
-        }
-    }
-
-    private void validateOwnerId(String ownerId) {
-        if (ownerId == null || !ownerId.matches("o-[0-9]{7}")) {
-            throw new InvalidInputException("Invalid owner ID.");
-        }
-    }
-
-    private void validateMicrochipNumber(String microchipNumber) {
-        if (microchipNumber == null
-                || !microchipNumber.matches("[0-9]{10}")) {
-            throw new InvalidInputException(
-                    "Microchip number must contain exactly 10 digits.");
-        }
-    }
-
-    private void validateVetId(String vetId) {
-        if (vetId == null || !vetId.matches("s-[0-9]{5}")) {
-            throw new InvalidInputException("Invalid veterinarian ID.");
-        }
-    }
-
-    // The appointment can be any time on or after the booking day.
-    private void validateAppointmentDate(
-            LocalDateTime bookingDate,
-            LocalDateTime appointmentDate
-    ) {
+    // Also used by the booking service, so the date rules are written once.
+    public static void checkDateRules(
+            LocalDateTime bookingDate, LocalDateTime appointmentDate,
+            boolean emergency) {
         if (appointmentDate == null || appointmentDate.toLocalDate()
                 .isBefore(bookingDate.toLocalDate())) {
             throw new InvalidAppointmentDateException(
                     "Appointment date cannot be before the booking day.");
         }
-    }
-
-    private void validatePriority(Priority priority) {
-        if (priority == null) {
-            throw new InvalidInputException("Priority cannot be empty.");
-        }
-    }
-
-    private void validateEmergencyDate(
-            LocalDateTime bookingDate,
-            LocalDateTime appointmentDate,
-            Priority priority
-    ) {
-        if (priority == Priority.EMERGENCY
-                && !appointmentDate.toLocalDate()
+        if (emergency && !appointmentDate.toLocalDate()
                 .equals(bookingDate.toLocalDate())) {
             throw new InvalidAppointmentDateException(
                     "Emergency appointments must be on the booking date.");
         }
     }
 
-    private void validateBaseFee(double baseFee) {
+    private void requirePriority(Priority priority) {
+        if (priority == null) {
+            throw new InvalidInputException("Priority cannot be empty.");
+        }
+    }
+
+    private void requireValidBaseFee(double baseFee) {
         if (baseFee <= 0 || !Double.isFinite(baseFee)) {
             throw new InvalidInputException(
                     "Base fee must be greater than zero.");

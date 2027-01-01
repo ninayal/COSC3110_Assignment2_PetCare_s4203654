@@ -1,5 +1,6 @@
 package petcare.persistence;
 
+import petcare.model.BreedSize;
 import petcare.model.Cat;
 import petcare.model.Dog;
 import petcare.model.ExoticPet;
@@ -12,6 +13,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * Handles reading and writing pet records.
@@ -20,29 +23,19 @@ import java.util.Set;
  */
 public class PetFileHandler {
 
-    private final TextDataFile file = new TextDataFile("pets.txt");
+    private final TextDataFile file;
+
+    public PetFileHandler(Consumer<String> warnings) {
+        this.file = new TextDataFile("pets.txt", warnings);
+    }
 
     // Loads pet records from the text file.
     public ArrayList<Pet> loadPets(List<Owner> owners) throws IOException {
-        if (owners == null) {
-            throw new IllegalArgumentException("Owner list cannot be null.");
-        }
-
-        Set<String> validOwnerIds = new HashSet<>();
-
-        for (Owner owner : owners) {
-            if (owner == null) {
-                throw new IllegalArgumentException(
-                        "Owner list cannot contain null records."
-                );
-            }
-
-            validOwnerIds.add(owner.getOwnerId());
-        }
-
+        Set<String> validOwnerIds = owners.stream()
+                .map(Owner::getOwnerId)
+                .collect(Collectors.toSet());
         ArrayList<Pet> pets = new ArrayList<>();
         Set<String> registeredMicrochips = new HashSet<>();
-
         int lineNumber = 0;
 
         for (String line : file.readLines()) {
@@ -60,7 +53,6 @@ public class PetFileHandler {
                             "Duplicate microchip number."
                     );
                 }
-
                 pets.add(pet);
 
             } catch (RuntimeException e) {
@@ -68,7 +60,6 @@ public class PetFileHandler {
                         + ": " + e.getMessage());
             }
         }
-
         return pets;
     }
 
@@ -100,7 +91,7 @@ public class PetFileHandler {
 
         return switch (type) {
             case "DOG" -> new Dog(microchipNumber, name, ownerId,
-                    expiryDate, active, data[6]);
+                    expiryDate, active, BreedSize.fromLabel(data[6]));
             case "CAT" -> new Cat(microchipNumber, name, ownerId,
                     expiryDate, active, parseBoolean(data[6]));
             case "EXOTIC" -> new ExoticPet(microchipNumber, name, ownerId,
@@ -120,38 +111,17 @@ public class PetFileHandler {
 
     // Saves all pets to the text file.
     public void savePets(List<Pet> pets) throws IOException {
-        if (pets == null) {
-            throw new IllegalArgumentException("Pet list cannot be null.");
-        }
+        file.writeLines(pets.stream().map(this::toLine).toList());
+    }
 
-        ArrayList<String> lines = new ArrayList<>();
-        Set<String> registeredMicrochips = new HashSet<>();
-
-        for (Pet pet : pets) {
-            if (pet == null) {
-                throw new IllegalArgumentException("Pet cannot be null.");
-            }
-
-            String microchipNumber = pet.getMicrochipNumber();
-
-            if (!registeredMicrochips.add(microchipNumber)) {
-                throw new IllegalArgumentException(
-                        "Duplicate microchip number: " + microchipNumber
-                );
-            }
-
-            String line = String.join("|",
-                    pet.getTypeTag(),
-                    microchipNumber,
-                    pet.getName(),
-                    pet.getOwnerId(),
-                    pet.getWellnessPlanExpiryDate().toString(),
-                    String.valueOf(pet.isActive()),
-                    String.join("|", pet.getTypeDetails()));
-
-            lines.add(line);
-        }
-
-        file.writeLines(lines);
+    private String toLine(Pet pet) {
+        return String.join("|",
+                pet.getTypeTag(),
+                pet.getMicrochipNumber(),
+                pet.getName(),
+                pet.getOwnerId(),
+                pet.getWellnessPlanExpiryDate().toString(),
+                String.valueOf(pet.isActive()),
+                String.join("|", pet.getTypeDetails()));
     }
 }

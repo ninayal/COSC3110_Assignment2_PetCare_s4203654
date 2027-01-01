@@ -1,6 +1,7 @@
 package petcare.service;
 
 import petcare.model.AuditAction;
+import petcare.model.InputRules;
 import petcare.model.LogEntry;
 import petcare.model.Role;
 import petcare.repository.AuditLogManageable;
@@ -41,6 +42,7 @@ public class AuditService {
 
     public List<LogEntry> getEntriesByUser(String userId) {
         auth.require(Role.MANAGER);
+        InputRules.requireUserId(userId);
         return newestFirst(log.filter(
                 entry -> entry.getUserId().equals(userId)));
     }

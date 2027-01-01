@@ -1,6 +1,5 @@
 package petcare.ui;
 
-import petcare.exception.PetCareException;
 import petcare.model.Appointment;
 import petcare.model.AppointmentStatus;
 import petcare.model.Priority;
@@ -62,58 +61,52 @@ final class AppointmentMenu {
 
     // Creates a new appointment using the details entered by the user.
     private void createAppointment() {
-        try {
-            ConsoleDisplay.sectionTitle("Create Appointment");
+        ConsoleDisplay.sectionTitle("Create Appointment");
 
-            String id = prompts.readInput(
-                    ConsoleColors.prompt("Enter appointment ID: ")
-            );
+        String id = prompts.readInput(
+                ConsoleColors.prompt("Enter appointment ID: ")
+        );
 
-            String ownerId = prompts.readInput(
-                    ConsoleColors.prompt("Enter owner ID: ")
-            );
+        String ownerId = prompts.readInput(
+                ConsoleColors.prompt("Enter owner ID: ")
+        );
 
-            String microchip = prompts.readInput(
-                    ConsoleColors.prompt("Enter pet microchip number: ")
-            );
+        String microchip = prompts.readInput(
+                ConsoleColors.prompt("Enter pet microchip number: ")
+        );
 
-            displayVeterinarians();
+        displayVeterinarians();
 
-            String vetId = prompts.readInput(
-                    ConsoleColors.prompt("Enter veterinarian staff ID: ")
-            );
+        String vetId = prompts.readInput(
+                ConsoleColors.prompt("Enter veterinarian staff ID: ")
+        );
 
-            LocalDateTime appointmentDate = prompts.readDate(
-                    ConsoleColors.prompt(
-                            "Enter appointment date (yyyy-MM-ddTHH:mm): "
-                    )
-            );
+        LocalDateTime appointmentDate = prompts.readDate(
+                ConsoleColors.prompt(
+                        "Enter appointment date (yyyy-MM-ddTHH:mm): "
+                )
+        );
 
-            System.out.println(
-                    ConsoleColors.description(
-                            "Priority options: Routine, Urgent, Emergency"
-                    )
-            );
+        String priority = readPriorityText();
 
-            String priority = prompts.readInput(
-                    ConsoleColors.prompt("Enter priority: ")
-            );
+        double baseFee = prompts.readFee();
 
-            double baseFee = prompts.readFee();
+        Appointment appointment = appointmentService.bookAppointment(
+                id, ownerId, microchip, vetId, appointmentDate,
+                priority, baseFee);
 
-            Appointment appointment = appointmentService.bookAppointment(
-                    id, ownerId, microchip, vetId, appointmentDate,
-                    priority, baseFee);
+        System.out.println(
+                ConsoleColors.success("Appointment created successfully.")
+        );
 
-            System.out.println(
-                    ConsoleColors.success("Appointment created successfully.")
-            );
+        displayAppointmentDetails(appointment);
+    }
 
-            displayAppointmentDetails(appointment);
-
-        } catch (IllegalArgumentException | PetCareException e) {
-            prompts.displayError(e);
-        }
+    // The text is checked by the service, so the date rules come first.
+    private String readPriorityText() {
+        System.out.println(ConsoleColors.description(
+                "Priority options: Routine, Urgent, Emergency"));
+        return prompts.readInput(ConsoleColors.prompt("Enter priority: "));
     }
 
     // Lists the veterinarians who can be assigned.
@@ -152,21 +145,9 @@ final class AppointmentMenu {
     private void searchAppointment() {
         ConsoleDisplay.sectionTitle("Search Appointment");
 
-        String id = prompts.readInput(
-                ConsoleColors.prompt("Enter appointment ID: ")
-        );
-
-        if (!id.matches("a-[0-9]{10}")) {
-            System.out.println(
-                    ConsoleColors.error(
-                            "Invalid appointment ID format. "
-                                    + "Use a- followed by 10 digits."
-                    )
-            );
-            return;
-        }
-
-        displayAppointmentDetails(appointmentService.requireAppointment(id));
+        displayAppointmentDetails(appointmentService.requireAppointment(
+                prompts.readInput(
+                        ConsoleColors.prompt("Enter appointment ID: "))));
     }
 
     // Several filters can be combined. Press Enter to skip one.
@@ -233,127 +214,112 @@ final class AppointmentMenu {
 
     // Adds a PDF document filename to an existing appointment.
     private void addAppointmentDocument() {
-        try {
-            ConsoleDisplay.sectionTitle("Add PDF Document");
+        ConsoleDisplay.sectionTitle("Add PDF Document");
 
-            String id = prompts.readInput(
-                    ConsoleColors.prompt("Enter appointment ID: ")
-            );
+        String id = prompts.readInput(
+                ConsoleColors.prompt("Enter appointment ID: ")
+        );
 
-            Appointment appointment =
-                    appointmentService.requireAppointment(id);
+        Appointment appointment =
+                appointmentService.requireAppointment(id);
 
-            String documentName = prompts.readInput(
-                    ConsoleColors.prompt(
-                            "Enter document name (e.g. BloodTest.pdf): "
-                    )
-            );
+        String documentName = prompts.readInput(
+                ConsoleColors.prompt(
+                        "Enter document name (e.g. BloodTest.pdf): "
+                )
+        );
 
-            String filename = id + "_"
-                    + appointment.getMicrochipNumber()
-                    + "_" + documentName;
+        String filename = id + "_"
+                + appointment.getMicrochipNumber()
+                + "_" + documentName;
 
-            appointmentService.addAppointmentDocument(id, filename);
+        appointmentService.addAppointmentDocument(id, filename);
 
-            System.out.println(
-                    ConsoleColors.success("Document added successfully.")
-            );
+        System.out.println(
+                ConsoleColors.success("Document added successfully.")
+        );
 
-            ConsoleDisplay.detail("Saved filename", filename);
-
-        } catch (IllegalArgumentException | PetCareException e) {
-            prompts.displayError(e);
-        }
+        ConsoleDisplay.detail("Saved filename", filename);
     }
 
     // Changes the status. The service rejects moves that are not allowed.
     private void updateAppointmentStatus() {
-        try {
-            ConsoleDisplay.sectionTitle("Update Appointment Status");
+        ConsoleDisplay.sectionTitle("Update Appointment Status");
 
-            String id = prompts.readInput(
-                    ConsoleColors.prompt("Enter appointment ID: ")
-            );
+        String id = prompts.readInput(
+                ConsoleColors.prompt("Enter appointment ID: ")
+        );
 
-            Appointment appointment =
-                    appointmentService.requireAppointment(id);
+        Appointment appointment =
+                appointmentService.requireAppointment(id);
 
-            ConsoleDisplay.detail("Current status", appointment.getStatus());
+        ConsoleDisplay.detail("Current status", appointment.getStatus());
 
-            AppointmentStatus newStatus = prompts.readChoice(
-                    AppointmentStatus.values(), "Select new status: ");
+        AppointmentStatus newStatus = prompts.readChoice(
+                AppointmentStatus.values(), "Select new status: ");
 
-            if (newStatus == null) {
-                System.out.println(
-                        ConsoleColors.error("Invalid status choice."));
-                return;
-            }
-
-            appointmentService.updateAppointmentStatus(id, newStatus);
-
+        if (newStatus == null) {
             System.out.println(
-                    ConsoleColors.success(
-                            "Appointment status updated successfully."
-                    )
-            );
-
-            ConsoleDisplay.detail("New status", appointment.getStatus());
-            ConsoleDisplay.detail(
-                    "Fee", ConsoleDisplay.money(appointment.getFee()));
-
-        } catch (IllegalArgumentException | PetCareException e) {
-            prompts.displayError(e);
+                    ConsoleColors.error("Invalid status choice."));
+            return;
         }
+
+        appointmentService.updateAppointmentStatus(id, newStatus);
+
+        System.out.println(
+                ConsoleColors.success(
+                        "Appointment status updated successfully."
+                )
+        );
+
+        ConsoleDisplay.detail("New status", appointment.getStatus());
+        ConsoleDisplay.detail(
+                "Fee", ConsoleDisplay.money(appointment.getFee()));
     }
 
     // Upgrades the appointment priority and shows the updated fee.
     private void upgradeAppointmentPriority() {
-        try {
-            ConsoleDisplay.sectionTitle("Upgrade Appointment Priority");
+        ConsoleDisplay.sectionTitle("Upgrade Appointment Priority");
 
-            String id = prompts.readInput(
-                    ConsoleColors.prompt("Enter appointment ID: ")
-            );
+        String id = prompts.readInput(
+                ConsoleColors.prompt("Enter appointment ID: ")
+        );
 
-            Appointment appointment =
-                    appointmentService.requireAppointment(id);
+        Appointment appointment =
+                appointmentService.requireAppointment(id);
 
-            ConsoleDisplay.detail(
-                    "Current priority", appointment.getPriority());
+        ConsoleDisplay.detail(
+                "Current priority", appointment.getPriority());
 
+        System.out.println(
+                ConsoleColors.description("Current fee: ")
+                        + ConsoleColors.title(
+                        ConsoleDisplay.money(appointment.getFee())
+                )
+        );
+
+        Priority newPriority = prompts.readChoice(
+                Priority.values(), "Select new priority: ");
+
+        if (newPriority == null) {
             System.out.println(
-                    ConsoleColors.description("Current fee: ")
-                            + ConsoleColors.title(
-                            ConsoleDisplay.money(appointment.getFee())
-                    )
-            );
-
-            Priority newPriority = prompts.readChoice(
-                    Priority.values(), "Select new priority: ");
-
-            if (newPriority == null) {
-                System.out.println(
-                        ConsoleColors.error("Invalid priority choice."));
-                return;
-            }
-
-            appointmentService.upgradeAppointmentPriority(id, newPriority);
-
-            System.out.println(
-                    ConsoleColors.success("Priority upgraded successfully.")
-            );
-
-            ConsoleDisplay.detail("New priority", appointment.getPriority());
-
-            System.out.println(
-                    ConsoleColors.title(
-                            "Updated fee: "
-                                    + ConsoleDisplay.money(appointment.getFee())
-                    )
-            );
-
-        } catch (IllegalArgumentException | PetCareException e) {
-            prompts.displayError(e);
+                    ConsoleColors.error("Invalid priority choice."));
+            return;
         }
+
+        appointmentService.upgradeAppointmentPriority(id, newPriority);
+
+        System.out.println(
+                ConsoleColors.success("Priority upgraded successfully.")
+        );
+
+        ConsoleDisplay.detail("New priority", appointment.getPriority());
+
+        System.out.println(
+                ConsoleColors.title(
+                        "Updated fee: "
+                                + ConsoleDisplay.money(appointment.getFee())
+                )
+        );
     }
 }
