@@ -4,42 +4,40 @@ import petcare.exception.InvalidInputException;
 import petcare.model.Role;
 import petcare.model.Veterinarian;
 import petcare.service.AuthService;
-import petcare.service.LoyaltyTier;
 import petcare.service.ReportPeriod;
 import petcare.service.ReportService;
 import petcare.service.RevenueSummary;
+
 import java.time.LocalDate;
-import java.util.Scanner;
 
 /**
  * The financial reports for the clinic manager.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-final class ReportMenu {
+final class ReportMenu extends Menu {
 
-    private final AuthService auth;
     private final ReportService reportService;
-    private final ConsolePrompts prompts;
 
     ReportMenu(
-            AuthService auth, ReportService reportService, Scanner scanner) {
-        this.auth = auth;
+            AuthService auth, ReportService reportService,
+            ConsolePrompts prompts) {
+        super(auth, prompts);
         this.reportService = reportService;
-        this.prompts = new ConsolePrompts(scanner);
     }
 
-    void show() {
-        new ActionMenu(auth, prompts,
-                () -> ConsoleDisplay.breadcrumb(
-                        "Reports", auth.getCurrentUser()),
-                "Back")
-                .add("Revenue and Savings by Period", this::showByPeriod,
+    @Override
+    String title() {
+        return "Reports";
+    }
+
+    @Override
+    void addOptions(ActionMenu menu) {
+        menu.add("Revenue and Savings by Period", this::showByPeriod,
                         Role.MANAGER)
                 .add("Revenue per Veterinarian", this::showByVeterinarian,
                         Role.MANAGER)
-                .add("Loyalty Tier Summary", this::showByTier, Role.MANAGER)
-                .show();
+                .add("Loyalty Tier Summary", this::showByTier, Role.MANAGER);
     }
 
     private void showByPeriod() {

@@ -20,7 +20,6 @@ import petcare.repository.AppointmentManageable;
 import petcare.repository.UserManageable;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -77,14 +76,9 @@ public class AppointmentService {
 
     public List<Veterinarian> getActiveVeterinarians() {
         auth.require(Role.MANAGER, Role.VET, Role.RECEPTIONIST);
-        ArrayList<Veterinarian> vets = new ArrayList<>();
-
-        for (User user : users.getAll()) {
-            if (user instanceof Veterinarian vet && vet.isActive()) {
-                vets.add(vet);
-            }
-        }
-        return vets;
+        return users.getByType(Veterinarian.class).stream()
+                .filter(Veterinarian::isActive)
+                .toList();
     }
 
     // Books an appointment. Date rules are checked before other rules.

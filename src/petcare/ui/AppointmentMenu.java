@@ -9,38 +9,35 @@ import petcare.service.AppointmentFilter;
 import petcare.service.AppointmentService;
 import petcare.service.AuthService;
 import petcare.service.ReportService;
+
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Scanner;
 
 /**
  * Handles the appointment menu and its operations.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-final class AppointmentMenu {
+final class AppointmentMenu extends Menu {
 
-    private final AuthService auth;
     private final AppointmentService appointmentService;
     private final ReportService reportService;
-    private final ConsolePrompts prompts;
 
     AppointmentMenu(
             AuthService auth, AppointmentService appointmentService,
-            ReportService reportService, Scanner scanner) {
-        this.auth = auth;
+            ReportService reportService, ConsolePrompts prompts) {
+        super(auth, prompts);
         this.reportService = reportService;
         this.appointmentService = appointmentService;
-        this.prompts = new ConsolePrompts(scanner);
     }
 
-    // The menu lists only what the current role may do.
-    void show() {
-        ActionMenu menu = new ActionMenu(auth, prompts,
-                () -> ConsoleDisplay.breadcrumb(
-                        "Appointments", auth.getCurrentUser()),
-                "Back");
+    @Override
+    String title() {
+        return "Appointments";
+    }
 
+    @Override
+    void addOptions(ActionMenu menu) {
         menu.group("FIND")
                 .add("Create Appointment", this::createAppointment,
                         Role.MANAGER, Role.RECEPTIONIST)
@@ -58,8 +55,7 @@ final class AppointmentMenu {
                         this::upgradeAppointmentPriority,
                         Role.MANAGER, Role.RECEPTIONIST)
                 .add("Search with Filters", this::filterAppointments,
-                        Role.MANAGER, Role.VET, Role.RECEPTIONIST)
-                .show();
+                        Role.MANAGER, Role.VET, Role.RECEPTIONIST);
     }
 
     // Creates a new appointment using the details entered by the user.

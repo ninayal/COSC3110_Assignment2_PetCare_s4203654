@@ -13,38 +13,36 @@ import petcare.model.Role;
 import petcare.service.AuthService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
+
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Scanner;
 
 /**
  * Handles the pet records menu and its actions.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-final class PetMenu {
+final class PetMenu extends Menu {
 
-    private final AuthService auth;
     private final PetService petService;
     private final OwnerService ownerService;
-    private final ConsolePrompts prompts;
 
     PetMenu(
             AuthService auth, PetService petService,
-            OwnerService ownerService, Scanner scanner) {
-        this.auth = auth;
+            OwnerService ownerService, ConsolePrompts prompts) {
+        super(auth, prompts);
         this.petService = petService;
         this.ownerService = ownerService;
-        this.prompts = new ConsolePrompts(scanner);
     }
 
-    // The menu lists only what the current role may do.
-    void show() {
-        new ActionMenu(auth, prompts,
-                () -> ConsoleDisplay.breadcrumb(
-                        "Pet Records", auth.getCurrentUser()),
-                "Back")
-                .add("Register Pet", this::addPet,
+    @Override
+    String title() {
+        return "Pet Records";
+    }
+
+    @Override
+    void addOptions(ActionMenu menu) {
+        menu.add("Register Pet", this::addPet,
                         Role.MANAGER, Role.RECEPTIONIST)
                 .add("View All Pets", this::viewAllPets,
                         Role.MANAGER, Role.VET, Role.RECEPTIONIST)
@@ -52,8 +50,7 @@ final class PetMenu {
                         Role.MANAGER, Role.VET, Role.RECEPTIONIST)
                 .add("Update Pet", this::updatePet,
                         Role.MANAGER, Role.RECEPTIONIST)
-                .add("Deactivate Pet", this::deletePet, Role.MANAGER)
-                .show();
+                .add("Deactivate Pet", this::deletePet, Role.MANAGER);
     }
 
     // Registers a new pet and links it to an existing owner.

@@ -8,9 +8,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -18,51 +16,31 @@ import java.util.function.Consumer;
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-public class AppointmentFileHandler {
+public class AppointmentFileHandler
+        extends RecordFileHandler<Appointment> {
 
-    private final TextDataFile file;
     private final Consumer<Appointment> loadRules;
 
     // The business rules are passed in, so this class only handles the file.
     public AppointmentFileHandler(
             Consumer<Appointment> loadRules, Consumer<String> warnings) {
-        this.file = new TextDataFile("appointments.txt", warnings);
+        super("appointments.txt", "appointment", warnings);
         this.loadRules = loadRules;
     }
 
-    // Loads appointment records from the text file.
     public ArrayList<Appointment> loadAppointments() throws IOException {
-        ArrayList<Appointment> appointments = new ArrayList<>();
-        Set<String> registeredIds = new HashSet<>();
-        int lineNumber = 0;
+        return loadRecords();
+    }
 
-        for (String line : file.readLines()) {
-            lineNumber++;
-
-            if (line.isBlank()) {
-                continue;
-            }
-
-            try {
-                Appointment appointment = parseAppointment(line);
-
-                if (!registeredIds.add(appointment.getId())) {
-                    throw new IllegalArgumentException(
-                            "Duplicate appointment ID.");
-                }
-                appointments.add(appointment);
-
-            } catch (RuntimeException e) {
-                file.reject(line, "Invalid appointment at line " + lineNumber
-                        + ": " + e.getMessage());
-            }
-        }
-        return appointments;
+    public void saveAppointments(List<Appointment> appointments)
+            throws IOException {
+        saveRecords(appointments);
     }
 
     // Reads one appointment record and checks its details.
     // id|booking|owner|microchip|vet|date|priority|documents|base|fee|status
-    private Appointment parseAppointment(String line) {
+    @Override
+    Appointment parse(String line) {
         String[] data = line.split("\\|", -1);
 
         if (data.length != 11) {
@@ -119,14 +97,18 @@ public class AppointmentFileHandler {
         }
     }
 
-    // Saves all appointments to the text file.
-    public void saveAppointments(
-            List<Appointment> appointments
-    ) throws IOException {
-        file.writeLines(appointments.stream().map(this::toLine).toList());
+    @Override
+    String keyOf(Appointment appointment) {
+        return appointment.getId();
     }
 
-    private String toLine(Appointment appointment) {
+    @Override
+    String duplicateMessage() {
+        return "Duplicate appointment ID.";
+    }
+
+    @Override
+    String toLine(Appointment appointment) {
         String documents = appointment.getDocuments().isEmpty()
                 ? "-"
                 : String.join(";", appointment.getDocuments());

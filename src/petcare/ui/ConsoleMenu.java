@@ -2,14 +2,9 @@ package petcare.ui;
 
 import petcare.exception.AuthenticationException;
 import petcare.model.Role;
-import petcare.model.User;
-import petcare.service.AppointmentService;
-import petcare.service.AuditService;
 import petcare.service.AuthService;
-import petcare.service.OwnerService;
-import petcare.service.PetService;
-import petcare.service.ReportService;
-import petcare.service.UserService;
+import petcare.service.ClinicServices;
+
 import java.util.Scanner;
 
 /**
@@ -21,44 +16,16 @@ public class ConsoleMenu {
 
     private final AuthService auth;
     private final ConsolePrompts prompts;
-    private final OwnerMenu ownerMenu;
-    private final PetMenu petMenu;
-    private final AppointmentMenu appointmentMenu;
-    private final DashboardMenu dashboardMenu;
-    private final AuditMenu auditMenu;
+    private final StaffMenu staffMenu;
     private final OwnerPortalMenu ownerPortalMenu;
-    private final UserMenu userMenu;
-    private final RestoreMenu restoreMenu;
-    private final ReportMenu reportMenu;
-    private final AttentionSummary attention;
 
-    public ConsoleMenu(
-            AuthService auth,
-            OwnerService ownerService,
-            PetService petService,
-            AppointmentService appointmentService,
-            ReportService reportService,
-            AuditService auditService,
-            UserService userService,
-            Scanner scanner
-    ) {
-        this.auth = auth;
+    // Every menu shares one prompt reader, so they read the same input.
+    public ConsoleMenu(ClinicServices services, Scanner scanner) {
+        this.auth = services.auth();
         this.prompts = new ConsolePrompts(scanner);
-        this.ownerMenu = new OwnerMenu(auth, ownerService, scanner);
-        this.petMenu =
-                new PetMenu(auth, petService, ownerService, scanner);
-        this.appointmentMenu =
-                new AppointmentMenu(
-                        auth, appointmentService, reportService, scanner);
-        this.dashboardMenu = new DashboardMenu(reportService);
-        this.attention = new AttentionSummary(auth, reportService);
-        this.auditMenu = new AuditMenu(auth, auditService, scanner);
-        this.ownerPortalMenu = new OwnerPortalMenu(auth, ownerService,
-                petService, appointmentService, scanner);
-        this.userMenu = new UserMenu(auth, userService, scanner);
-        this.reportMenu = new ReportMenu(auth, reportService, scanner);
-        this.restoreMenu = new RestoreMenu(
-                auth, userService, ownerService, petService, scanner);
+        this.staffMenu = new StaffMenu(services, prompts);
+        this.ownerPortalMenu = new OwnerPortalMenu(auth, services.owners(),
+                services.pets(), services.appointments(), prompts);
     }
 
     // Logging out returns to the login screen.
@@ -113,58 +80,8 @@ public class ConsoleMenu {
     }
 
     private void showRoleMenu() {
-        User user = auth.getCurrentUser();
-
-        if (user.getRole() == Role.OWNER) {
-            ownerPortalMenu.show();
-        } else {
-            showStaffMenu(user);
-        }
-    }
-
-    private void showStaffMenu(User user) {
-        // Each subclass of User prints its own dashboard heading.
-        ActionMenu menu = new ActionMenu(auth, prompts, () -> {
-            user.displayDashboard();
-            attention.print();
-        }, "Log Out");
-
-        addDailyWork(menu);
-        addManagement(menu);
+        Menu menu = auth.getCurrentUser().getRole() == Role.OWNER
+                ? ownerPortalMenu : staffMenu;
         menu.show();
-    }
-
-    // Grouped so the everyday tasks are found first.
-    private void addDailyWork(ActionMenu menu) {
-        menu.group("RECORDS")
-                .add("Owner Directory", ownerMenu::show,
-                        Role.MANAGER, Role.RECEPTIONIST)
-                .hint("register and update owners")
-                .add("Pet Records", petMenu::show,
-                        Role.MANAGER, Role.VET, Role.RECEPTIONIST)
-                .hint("pets and care details")
-                .add("Appointments", appointmentMenu::show,
-                        Role.MANAGER, Role.VET, Role.RECEPTIONIST)
-                .hint("book, treat and search")
-                .group("NEEDS ATTENTION")
-                .add("Triage Queue", dashboardMenu::showTriageQueue,
-                        Role.MANAGER, Role.VET)
-                .hint("open cases, most urgent first")
-                .add("Wellness Plan Alerts",
-                        dashboardMenu::showWellnessPlanAlerts,
-                        Role.MANAGER, Role.RECEPTIONIST)
-                .hint("expiring and expired plans");
-    }
-
-    private void addManagement(ActionMenu menu) {
-        menu.group("ADMINISTRATION")
-                .add("Audit Log", auditMenu::show, Role.MANAGER)
-                .hint("who changed what")
-                .add("User Accounts", userMenu::show, Role.MANAGER)
-                .hint("staff logins")
-                .add("Restore Records", restoreMenu::show, Role.MANAGER)
-                .hint("undo a deactivation")
-                .add("Reports", reportMenu::show, Role.MANAGER)
-                .hint("revenue and loyalty tiers");
     }
 }

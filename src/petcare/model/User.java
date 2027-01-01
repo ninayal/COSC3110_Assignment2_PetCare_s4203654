@@ -2,6 +2,8 @@ package petcare.model;
 
 import petcare.exception.InvalidInputException;
 
+import java.util.List;
+
 /**
  * Represents a user who can log in to the system.
  *
@@ -38,6 +40,22 @@ public abstract class User {
 
     /** Prints the menu heading and options for this type of user. */
     public abstract void displayDashboard();
+
+    /** Returns the owner ID or staff ID that goes with this account. */
+    public abstract String getRoleId();
+
+    /** Returns the values users.txt stores after the common fields. */
+    public List<String> getExtraFields() {
+        return List.of();
+    }
+
+    // Used after the new values were checked on a temporary object.
+    public void copyAccountDetails(User checked) {
+        setUsername(checked.getUsername());
+        setPassword(checked.getPassword());
+        setFullName(checked.getFullName());
+        setEmail(checked.getEmail());
+    }
 
     public String getUserId() {
         return userId;

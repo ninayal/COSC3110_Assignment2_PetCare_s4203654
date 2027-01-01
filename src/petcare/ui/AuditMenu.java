@@ -1,41 +1,41 @@
 package petcare.ui;
 
+import petcare.exception.InvalidInputException;
 import petcare.model.LogEntry;
 import petcare.model.Role;
 import petcare.service.AuditService;
 import petcare.service.AuthService;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
-import java.util.Scanner;
-import petcare.exception.InvalidInputException;
 
 /**
  * Lets the manager view and filter the audit log.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-final class AuditMenu {
+final class AuditMenu extends Menu {
 
-    private final AuthService auth;
     private final AuditService auditService;
-    private final ConsolePrompts prompts;
 
-    AuditMenu(AuthService auth, AuditService auditService, Scanner scanner) {
-        this.auth = auth;
+    AuditMenu(
+            AuthService auth, AuditService auditService,
+            ConsolePrompts prompts) {
+        super(auth, prompts);
         this.auditService = auditService;
-        this.prompts = new ConsolePrompts(scanner);
     }
 
-    void show() {
-        new ActionMenu(auth, prompts,
-                () -> ConsoleDisplay.breadcrumb(
-                        "Audit Log", auth.getCurrentUser()),
-                "Back")
-                .add("View All", this::viewAll, Role.MANAGER)
+    @Override
+    String title() {
+        return "Audit Log";
+    }
+
+    @Override
+    void addOptions(ActionMenu menu) {
+        menu.add("View All", this::viewAll, Role.MANAGER)
                 .add("Filter by User ID", this::filterByUser, Role.MANAGER)
-                .add("Filter by Date", this::filterByDate, Role.MANAGER)
-                .show();
+                .add("Filter by Date", this::filterByDate, Role.MANAGER);
     }
 
     private void viewAll() {

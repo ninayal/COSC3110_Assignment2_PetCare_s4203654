@@ -38,6 +38,11 @@ public class Owner extends User {
                 + " - read only view of your own records");
     }
 
+    @Override
+    public String getRoleId() {
+        return ownerId;
+    }
+
     public String getOwnerId() {
         return ownerId;
     }

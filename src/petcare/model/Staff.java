@@ -1,5 +1,7 @@
 package petcare.model;
 
+import java.util.List;
+
 /**
  * Represents a staff member working at the clinic.
  *
@@ -24,6 +26,16 @@ public abstract class Staff extends User {
         super(userId, username, password, fullName, email, role, status);
         this.staffId = InputRules.requireStaffId(staffId);
         setShiftSchedule(shiftSchedule);
+    }
+
+    @Override
+    public String getRoleId() {
+        return staffId;
+    }
+
+    @Override
+    public List<String> getExtraFields() {
+        return List.of(staffId, shiftSchedule);
     }
 
     public String getStaffId() {

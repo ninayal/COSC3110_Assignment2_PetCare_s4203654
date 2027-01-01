@@ -8,46 +8,44 @@ import petcare.service.AuthService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
 import petcare.service.UserService;
+
 import java.util.List;
-import java.util.Scanner;
 
 /**
  * Lets the manager list and restore inactive records.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-final class RestoreMenu {
+final class RestoreMenu extends Menu {
 
-    private final AuthService auth;
     private final UserService userService;
     private final OwnerService ownerService;
     private final PetService petService;
-    private final ConsolePrompts prompts;
 
     RestoreMenu(
             AuthService auth,
             UserService userService,
             OwnerService ownerService,
             PetService petService,
-            Scanner scanner
+            ConsolePrompts prompts
     ) {
-        this.auth = auth;
+        super(auth, prompts);
         this.userService = userService;
         this.ownerService = ownerService;
         this.petService = petService;
-        this.prompts = new ConsolePrompts(scanner);
     }
 
-    void show() {
-        new ActionMenu(auth, prompts,
-                () -> ConsoleDisplay.breadcrumb(
-                        "Restore Records", auth.getCurrentUser()),
-                "Back")
-                .add("List Inactive Records", this::listInactive, Role.MANAGER)
+    @Override
+    String title() {
+        return "Restore Records";
+    }
+
+    @Override
+    void addOptions(ActionMenu menu) {
+        menu.add("List Inactive Records", this::listInactive, Role.MANAGER)
                 .add("Restore User Account", this::restoreUser, Role.MANAGER)
                 .add("Restore Owner", this::restoreOwner, Role.MANAGER)
-                .add("Restore Pet", this::restorePet, Role.MANAGER)
-                .show();
+                .add("Restore Pet", this::restorePet, Role.MANAGER);
     }
 
     private void listInactive() {

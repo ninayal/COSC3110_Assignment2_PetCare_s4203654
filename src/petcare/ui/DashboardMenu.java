@@ -2,7 +2,6 @@ package petcare.ui;
 
 import petcare.model.Appointment;
 import petcare.model.Pet;
-import petcare.model.Priority;
 import petcare.service.ReportService;
 
 import java.util.List;

@@ -8,48 +8,59 @@ import petcare.service.AppointmentService;
 import petcare.service.AuthService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
+
 import java.util.List;
-import java.util.Scanner;
 
 /**
  * The read only menu for pet owners.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-final class OwnerPortalMenu {
+final class OwnerPortalMenu extends Menu {
 
-    private final AuthService auth;
     private final OwnerService ownerService;
     private final PetService petService;
     private final AppointmentService appointmentService;
-    private final ConsolePrompts prompts;
 
     OwnerPortalMenu(
             AuthService auth,
             OwnerService ownerService,
             PetService petService,
             AppointmentService appointmentService,
-            Scanner scanner
+            ConsolePrompts prompts
     ) {
-        this.auth = auth;
+        super(auth, prompts);
         this.ownerService = ownerService;
         this.petService = petService;
         this.appointmentService = appointmentService;
-        this.prompts = new ConsolePrompts(scanner);
     }
 
-    void show() {
-        new ActionMenu(auth, prompts,
-                auth.getCurrentUser()::displayDashboard, "Log Out")
-                .add("My Profile and Spending", this::viewProfile, Role.OWNER)
+    @Override
+    String title() {
+        return "My Records";
+    }
+
+    // Owners see their own dashboard instead of a breadcrumb.
+    @Override
+    void printHeader() {
+        auth.getCurrentUser().displayDashboard();
+    }
+
+    @Override
+    String backLabel() {
+        return "Log Out";
+    }
+
+    @Override
+    void addOptions(ActionMenu menu) {
+        menu.add("My Profile and Spending", this::viewProfile, Role.OWNER)
                 .hint("loyalty tier and total spent")
                 .add("My Pets", this::viewPets, Role.OWNER)
                 .hint("with wellness plan dates")
                 .add("My Appointment History", this::viewHistory, Role.OWNER)
                 .hint("your bills, newest first")
                 .add("View Appointment by ID", this::viewAppointment,
-                        Role.OWNER)
-                .show();
+                        Role.OWNER);
     }
 
     private void viewProfile() {

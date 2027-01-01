@@ -5,14 +5,19 @@ import petcare.persistence.AppointmentFileHandler;
 import petcare.persistence.LogFileHandler;
 import petcare.persistence.PetFileHandler;
 import petcare.persistence.UserFileHandler;
+import petcare.repository.AppointmentManageable;
 import petcare.repository.AppointmentRepository;
+import petcare.repository.AuditLogManageable;
 import petcare.repository.AuditLogRepository;
+import petcare.repository.PetManageable;
 import petcare.repository.PetRepository;
+import petcare.repository.UserManageable;
 import petcare.repository.UserRepository;
 import petcare.service.AppointmentLoadRules;
 import petcare.service.AppointmentService;
 import petcare.service.AuditService;
 import petcare.service.AuthService;
+import petcare.service.ClinicServices;
 import petcare.service.DataService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
@@ -20,6 +25,7 @@ import petcare.service.PricingService;
 import petcare.service.ReportService;
 import petcare.service.UserService;
 import petcare.ui.ConsoleMenu;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,13 +39,7 @@ import java.util.function.Consumer;
  */
 class AppContext {
 
-    private final AuthService auth;
-    private final AuditService auditService;
-    private final OwnerService ownerService;
-    private final PetService petService;
-    private final AppointmentService appointmentService;
-    private final ReportService reportService;
-    private final UserService userService;
+    private final ClinicServices services;
     private final DataService dataService;
     private final List<String> loadWarnings = new ArrayList<>();
 
@@ -51,40 +51,39 @@ class AppContext {
         UserRepository users =
                 new UserRepository(new UserFileHandler(warnings));
         PetRepository pets = new PetRepository(
-                new PetFileHandler(warnings), ownersIn(users));
+                new PetFileHandler(warnings), users.getByType(Owner.class));
         AppointmentRepository appointments = new AppointmentRepository(
                 new AppointmentFileHandler(new AppointmentLoadRules(
                         users.getAll(), pets.getAll(), pricing), warnings));
+        AuditLogRepository log =
+                new AuditLogRepository(new LogFileHandler(warnings));
 
-        auth = new AuthService(users);
-        auditService = new AuditService(
-                new AuditLogRepository(new LogFileHandler(warnings)), auth);
-        ownerService = new OwnerService(
-                users, pets, pricing, auth, auditService);
-        petService = new PetService(
-                pets, appointments, ownerService, auth, auditService);
-        appointmentService = new AppointmentService(
-                appointments, users, ownerService, petService, pricing,
-                auth, auditService);
-        reportService = new ReportService(
-                appointments, pets, users, pricing, auth);
-        userService = new UserService(
-                users, appointments, ownerService, auth, auditService);
+        services = createServices(users, pets, appointments, log, pricing);
         dataService = new DataService(List.of(users, pets, appointments));
 
         // Link pets to owners and work out their spending.
-        ownerService.linkPets();
-        appointmentService.loadSpending();
+        services.owners().linkPets();
+        services.appointments().loadSpending();
     }
 
-    private static List<Owner> ownersIn(UserRepository users) {
-        List<Owner> owners = new ArrayList<>();
-        users.getAll().forEach(user -> {
-            if (user instanceof Owner owner) {
-                owners.add(owner);
-            }
-        });
-        return owners;
+    // Services only see the repository interfaces, never the classes.
+    private static ClinicServices createServices(
+            UserManageable users, PetManageable pets,
+            AppointmentManageable appointments, AuditLogManageable log,
+            PricingService pricing) {
+        AuthService auth = new AuthService(users);
+        AuditService audit = new AuditService(log, auth);
+        OwnerService owners =
+                new OwnerService(users, pets, pricing, auth, audit);
+        PetService petService =
+                new PetService(pets, appointments, owners, auth, audit);
+
+        return new ClinicServices(auth, owners, petService,
+                new AppointmentService(appointments, users, owners,
+                        petService, pricing, auth, audit),
+                new ReportService(appointments, pets, users, pricing, auth),
+                audit,
+                new UserService(users, appointments, owners, auth, audit));
     }
 
     // Lines that were skipped while loading.
@@ -93,9 +92,7 @@ class AppContext {
     }
 
     ConsoleMenu createMenu(Scanner scanner) {
-        return new ConsoleMenu(auth, ownerService, petService,
-                appointmentService, reportService, auditService,
-                userService, scanner);
+        return new ConsoleMenu(services, scanner);
     }
 
     void saveAll() {

@@ -3,7 +3,6 @@ package petcare.service;
 import petcare.model.Appointment;
 import petcare.model.Pet;
 import petcare.model.Role;
-import petcare.model.User;
 import petcare.model.Veterinarian;
 import petcare.repository.AppointmentManageable;
 import petcare.repository.PetManageable;
@@ -113,20 +112,21 @@ public class ReportService {
         auth.require(Role.MANAGER);
         Map<Veterinarian, RevenueSummary> report = new LinkedHashMap<>();
 
-        for (User user : users.getAll()) {
-            if (user instanceof Veterinarian vet) {
-                RevenueSummary summary = new RevenueSummary();
-
-                for (Appointment appointment : dischargedAppointments()) {
-                    if (appointment.getAssignedVetId()
-                            .equals(vet.getStaffId())) {
-                        addTo(summary, appointment);
-                    }
-                }
-                report.put(vet, summary);
-            }
+        for (Veterinarian vet : users.getByType(Veterinarian.class)) {
+            report.put(vet, revenueOf(vet));
         }
         return report;
+    }
+
+    private RevenueSummary revenueOf(Veterinarian vet) {
+        RevenueSummary summary = new RevenueSummary();
+
+        for (Appointment appointment : dischargedAppointments()) {
+            if (appointment.getAssignedVetId().equals(vet.getStaffId())) {
+                addTo(summary, appointment);
+            }
+        }
+        return summary;
     }
 
     public Map<LoyaltyTier, RevenueSummary> getTierSummary() {

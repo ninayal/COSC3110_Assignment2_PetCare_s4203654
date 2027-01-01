@@ -1,12 +1,11 @@
 package petcare.persistence;
 
-import petcare.model.ClinicManager;
 import petcare.model.Owner;
-import petcare.model.Receptionist;
+import petcare.model.Role;
 import petcare.model.Staff;
+import petcare.model.StaffFactory;
 import petcare.model.User;
 import petcare.model.UserStatus;
-import petcare.model.Veterinarian;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -83,11 +82,8 @@ public class UserFileHandler {
 
     // User ID, username and staff or owner ID must each be unique.
     private boolean claimKeys(User user, Set<String> takenKeys) {
-        String otherId = user instanceof Owner owner
-                ? owner.getOwnerId()
-                : ((Staff) user).getStaffId();
         List<String> keys = List.of("user:" + user.getUserId(),
-                "name:" + user.getUsername(), "role:" + otherId);
+                "name:" + user.getUsername(), "role:" + user.getRoleId());
 
         if (keys.stream().anyMatch(takenKeys::contains)) {
             return false;
@@ -128,13 +124,15 @@ public class UserFileHandler {
                     "Staff lines need a staff ID and shift schedule.");
         }
 
+        return StaffFactory.create(staffRole(type), data[1], data[2],
+                data[3], data[4], data[5], status, data[7], data[8]);
+    }
+
+    private Role staffRole(String type) {
         return switch (type) {
-            case "MANAGER" -> new ClinicManager(data[1], data[2], data[3],
-                    data[4], data[5], status, data[7], data[8]);
-            case "VET" -> new Veterinarian(data[1], data[2], data[3],
-                    data[4], data[5], status, data[7], data[8]);
-            case "RECEPTIONIST" -> new Receptionist(data[1], data[2], data[3],
-                    data[4], data[5], status, data[7], data[8]);
+            case "MANAGER" -> Role.MANAGER;
+            case "VET" -> Role.VET;
+            case "RECEPTIONIST" -> Role.RECEPTIONIST;
             default -> throw new IllegalArgumentException(
                     "Unknown user type: " + type);
         };
@@ -182,29 +180,25 @@ public class UserFileHandler {
         ArrayList<String> ownerLines = new ArrayList<>();
 
         for (User user : users) {
-            String line = String.join("|",
-                    user.getRole().name(),
-                    user.getUserId(),
-                    user.getUsername(),
-                    user.getPassword(),
-                    user.getFullName(),
-                    user.getEmail(),
-                    user.getStatus().name());
+            userLines.add(toUserLine(user));
 
-            if (user instanceof Staff staff) {
-                line += "|" + staff.getStaffId()
-                        + "|" + staff.getShiftSchedule();
-            } else if (user instanceof Owner owner) {
-                ownerLines.add(String.join("|",
-                        owner.getUserId(),
-                        owner.getOwnerId(),
-                        owner.getPhoneNumber()));
+            if (user instanceof Owner owner) {
+                ownerLines.add(String.join("|", owner.getUserId(),
+                        owner.getOwnerId(), owner.getPhoneNumber()));
             }
-
-            userLines.add(line);
         }
 
         usersFile.writeLines(userLines);
         ownersFile.writeLines(ownerLines);
+    }
+
+    // Common fields first, then whatever this kind of user adds.
+    private String toUserLine(User user) {
+        List<String> fields = new ArrayList<>(List.of(
+                user.getRole().name(), user.getUserId(), user.getUsername(),
+                user.getPassword(), user.getFullName(), user.getEmail(),
+                user.getStatus().name()));
+        fields.addAll(user.getExtraFields());
+        return String.join("|", fields);
     }
 }

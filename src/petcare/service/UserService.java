@@ -3,19 +3,19 @@ package petcare.service;
 import petcare.exception.DuplicateEntityException;
 import petcare.exception.EntityConstraintException;
 import petcare.exception.EntityNotFoundException;
-import petcare.exception.InvalidInputException;
 import petcare.model.AuditAction;
 import petcare.model.ClinicManager;
 import petcare.model.InputRules;
 import petcare.model.Owner;
-import petcare.model.Receptionist;
 import petcare.model.Role;
 import petcare.model.Staff;
+import petcare.model.StaffFactory;
 import petcare.model.User;
 import petcare.model.UserStatus;
 import petcare.model.Veterinarian;
 import petcare.repository.AppointmentManageable;
 import petcare.repository.UserManageable;
+
 import java.util.List;
 
 /**
@@ -61,13 +61,12 @@ public class UserService {
             String email, String staffId, String shiftSchedule) {
         auth.require(Role.MANAGER);
 
-        Staff staff = createStaff(role, ownerService.getNextUserId(),
-                username, password, fullName, email, staffId, shiftSchedule);
+        Staff staff = StaffFactory.create(role, ownerService.getNextUserId(),
+                username, password, fullName, email, UserStatus.ACTIVE,
+                staffId, shiftSchedule);
 
-        boolean staffIdTaken = !users.filter(user ->
-                        user instanceof Staff other
-                                && other.getStaffId().equals(staffId))
-                .isEmpty();
+        boolean staffIdTaken = !users.filter(
+                user -> user.getRoleId().equals(staffId)).isEmpty();
 
         if (staffIdTaken) {
             throw new DuplicateEntityException("Staff ID already exists.");
@@ -84,14 +83,12 @@ public class UserService {
         Staff staff = requireActiveStaff(userId);
 
         // Validate everything first so a bad value changes nothing.
-        Staff checked = createStaff(staff.getRole(), userId, username,
-                password, fullName, email, staff.getStaffId(), shiftSchedule);
+        Staff checked = StaffFactory.create(staff.getRole(), userId, username,
+                password, fullName, email, UserStatus.ACTIVE,
+                staff.getStaffId(), shiftSchedule);
         ownerService.checkUsername(checked.getUsername(), staff);
 
-        staff.setUsername(checked.getUsername());
-        staff.setPassword(checked.getPassword());
-        staff.setFullName(checked.getFullName());
-        staff.setEmail(checked.getEmail());
+        staff.copyAccountDetails(checked);
         staff.setShiftSchedule(checked.getShiftSchedule());
         users.update(staff);
         audit.record(AuditAction.UPDATE, userId);
@@ -115,6 +112,13 @@ public class UserService {
             ownerService.deleteOwner(owner.getOwnerId());
             return;
         }
+        checkCanDeactivate(user);
+        users.softDelete(userId);
+        audit.record(AuditAction.SOFT_DELETE, userId);
+    }
+
+    // The clinic must keep a manager, and open cases need their vet.
+    private void checkCanDeactivate(User user) {
         if (user instanceof ClinicManager && countActiveManagers() == 1) {
             throw new EntityConstraintException(
                     "Cannot deactivate the last active manager.");
@@ -124,8 +128,6 @@ public class UserService {
                     "This veterinarian still has appointments "
                             + "that are not discharged.");
         }
-        users.softDelete(userId);
-        audit.record(AuditAction.SOFT_DELETE, userId);
     }
 
     public void restoreUser(String userId) {
@@ -143,26 +145,6 @@ public class UserService {
         user.setStatus(UserStatus.ACTIVE);
         users.update(user);
         audit.record(AuditAction.RESTORE, userId);
-    }
-
-    // Factory method: the role decides which staff class is created.
-    private Staff createStaff(
-            Role role, String userId, String username, String password,
-            String fullName, String email, String staffId,
-            String shiftSchedule) {
-        return switch (role) {
-            case MANAGER -> new ClinicManager(userId, username, password,
-                    fullName, email, UserStatus.ACTIVE, staffId,
-                    shiftSchedule);
-            case VET -> new Veterinarian(userId, username, password,
-                    fullName, email, UserStatus.ACTIVE, staffId,
-                    shiftSchedule);
-            case RECEPTIONIST -> new Receptionist(userId, username, password,
-                    fullName, email, UserStatus.ACTIVE, staffId,
-                    shiftSchedule);
-            case OWNER -> throw new InvalidInputException(
-                    "Add owners from the Owner Directory.");
-        };
     }
 
     private Staff requireActiveStaff(String userId) {

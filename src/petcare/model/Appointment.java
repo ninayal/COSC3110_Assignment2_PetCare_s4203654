@@ -56,10 +56,7 @@ public class Appointment {
         checkDateRules(bookingDate, appointmentDate,
                 priority == Priority.EMERGENCY);
         requirePriority(priority);
-        InputRules.requireAppointmentId(id);
-        InputRules.requireOwnerId(ownerId);
-        InputRules.requireMicrochip(microchipNumber);
-        InputRules.requireStaffId(assignedVetId);
+        requireValidIds(id, ownerId, microchipNumber, assignedVetId);
         requireValidBaseFee(baseFee);
 
         this.id = id;
@@ -222,6 +219,14 @@ public class Appointment {
         if (priority == null) {
             throw new InvalidInputException("Priority cannot be empty.");
         }
+    }
+
+    private static void requireValidIds(
+            String id, String ownerId, String microchip, String vetId) {
+        InputRules.requireAppointmentId(id);
+        InputRules.requireOwnerId(ownerId);
+        InputRules.requireMicrochip(microchip);
+        InputRules.requireStaffId(vetId);
     }
 
     private void requireValidBaseFee(double baseFee) {

@@ -1,42 +1,41 @@
 package petcare.ui;
 
+import petcare.exception.InvalidInputException;
 import petcare.model.Owner;
 import petcare.model.Role;
 import petcare.model.Staff;
 import petcare.model.User;
 import petcare.service.AuthService;
 import petcare.service.UserService;
+
 import java.util.List;
-import java.util.Scanner;
-import petcare.exception.InvalidInputException;
 
 /**
  * Lets the manager look after user accounts.
  *
  * @author Lam Thanh Yen Nhi - s4203654
  */
-final class UserMenu {
+final class UserMenu extends Menu {
 
-    private final AuthService auth;
     private final UserService userService;
-    private final ConsolePrompts prompts;
 
-    UserMenu(AuthService auth, UserService userService, Scanner scanner) {
-        this.auth = auth;
+    UserMenu(
+            AuthService auth, UserService userService, ConsolePrompts prompts) {
+        super(auth, prompts);
         this.userService = userService;
-        this.prompts = new ConsolePrompts(scanner);
     }
 
-    void show() {
-        new ActionMenu(auth, prompts,
-                () -> ConsoleDisplay.breadcrumb(
-                        "User Accounts", auth.getCurrentUser()),
-                "Back")
-                .add("View Active Accounts", this::viewAccounts, Role.MANAGER)
+    @Override
+    String title() {
+        return "User Accounts";
+    }
+
+    @Override
+    void addOptions(ActionMenu menu) {
+        menu.add("View Active Accounts", this::viewAccounts, Role.MANAGER)
                 .add("Add Staff Account", this::addStaff, Role.MANAGER)
                 .add("Update Staff Account", this::updateStaff, Role.MANAGER)
-                .add("Deactivate Account", this::deactivate, Role.MANAGER)
-                .show();
+                .add("Deactivate Account", this::deactivate, Role.MANAGER);
     }
 
     // Passwords are never printed.

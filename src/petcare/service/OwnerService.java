@@ -12,7 +12,7 @@ import petcare.model.User;
 import petcare.model.UserStatus;
 import petcare.repository.PetManageable;
 import petcare.repository.UserManageable;
-import java.util.ArrayList;
+
 import java.util.List;
 
 /**
@@ -45,14 +45,9 @@ public class OwnerService {
     // Returns active owners only.
     public List<Owner> getAllOwners() {
         auth.require(Role.MANAGER, Role.RECEPTIONIST);
-        ArrayList<Owner> owners = new ArrayList<>();
-
-        for (User user : users.getAll()) {
-            if (user instanceof Owner owner && owner.isActive()) {
-                owners.add(owner);
-            }
-        }
-        return owners;
+        return users.getByType(Owner.class).stream()
+                .filter(Owner::isActive)
+                .toList();
     }
 
     // Returns null if there is no active owner with this ID.
@@ -67,13 +62,10 @@ public class OwnerService {
 
     // Includes inactive owners, whose history still counts.
     Owner findAnyOwnerById(String ownerId) {
-        for (User user : users.getAll()) {
-            if (user instanceof Owner owner
-                    && owner.getOwnerId().equals(ownerId)) {
-                return owner;
-            }
-        }
-        return null;
+        return users.getByType(Owner.class).stream()
+                .filter(owner -> owner.getOwnerId().equals(ownerId))
+                .findFirst()
+                .orElse(null);
     }
 
     // Adds each pet to its owner's list after loading.
@@ -100,10 +92,7 @@ public class OwnerService {
     public void addOwner(Owner owner) {
         auth.require(Role.MANAGER, Role.RECEPTIONIST);
         boolean ownerIdTaken = !users.filter(user ->
-                        user instanceof Owner other
-                                && other.getOwnerId()
-                                .equals(owner.getOwnerId()))
-                .isEmpty();
+                user.getRoleId().equals(owner.getOwnerId())).isEmpty();
 
         if (ownerIdTaken) {
             throw new DuplicateEntityException("Owner ID already exists.");
@@ -124,10 +113,7 @@ public class OwnerService {
                 fullName, email, UserStatus.ACTIVE, ownerId, phoneNumber);
         checkUsername(checked.getUsername(), owner);
 
-        owner.setUsername(checked.getUsername());
-        owner.setPassword(checked.getPassword());
-        owner.setFullName(checked.getFullName());
-        owner.setEmail(checked.getEmail());
+        owner.copyAccountDetails(checked);
         owner.setPhoneNumber(checked.getPhoneNumber());
         users.update(owner);
         audit.record(AuditAction.UPDATE, ownerId);
@@ -152,14 +138,9 @@ public class OwnerService {
 
     public List<Owner> getInactiveOwners() {
         auth.require(Role.MANAGER);
-        ArrayList<Owner> owners = new ArrayList<>();
-
-        for (User user : users.getAll()) {
-            if (user instanceof Owner owner && !owner.isActive()) {
-                owners.add(owner);
-            }
-        }
-        return owners;
+        return users.getByType(Owner.class).stream()
+                .filter(owner -> !owner.isActive())
+                .toList();
     }
 
     // Restoring an owner does not bring back their pets.
