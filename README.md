@@ -66,6 +66,7 @@ cannot be deactivated while related records are still open. Appointments are
 never deleted.
 
 ## 🧩 Design
+- **Shared base classes:** `InMemoryRepository`, `RecordFileHandler` and `Menu` hold the repeated steps, and subclasses supply only what differs.
 
 ```text
 src/petcare/
