@@ -67,11 +67,6 @@ never deleted.
 
 ## 🧩 Design
 
-![UML class diagram](docs/petcare-class-diagram.png)
-
-A vector version is in [`docs/petcare-class-diagram.svg`](docs/petcare-class-diagram.svg). Getters, setters and
-private methods are left out to keep it readable.
-
 ```text
 src/petcare/
 ├── app/          Main and the object wiring
@@ -86,6 +81,7 @@ src/petcare/
 - **Inheritance:** `User` → `Staff` / `Owner`, and `Pet` → `Dog` / `Cat` / `ExoticPet`.
 - **Polymorphism:** `displayDashboard()` and `getCareComplexityFactor()` behave differently for each subclass.
 - **Interfaces:** services depend on the repository interfaces, not on the file classes.
+- **Enums:** `Priority`, `AppointmentStatus`, `Role`, `UserStatus` and `AuditAction` replace free text.
 - **Factory methods:** the type tag in each file line decides which subclass is created.
 
 ## ▶️ Getting started
@@ -94,6 +90,8 @@ src/petcare/
 2. Open the project folder in IntelliJ IDEA and mark `src` as the sources root.
 3. Check that the run configuration uses the project folder as the working directory, so `data/` is found.
 4. Run `src/petcare/app/Main.java`.
+
+While registering a pet, type `cancel` at any question to stop.
 
 Set the `NO_COLOR` environment variable if the console does not show colours.
 
@@ -120,9 +118,8 @@ Passwords are stored as plain text, as the assignment allows.
 | `data/logs.txt` | Audit log (append only) |
 
 Fields are separated by `|` and list items by `;`. Data is saved after every
-successful change and again on exit. A malformed line is reported and skipped.
-
-The sample wellness plan and appointment dates are set around **28 December 2026**.
+successful change and again on exit. A malformed line is reported and skipped, and it
+stays at the end of its file so it can be corrected.
 
 ------------------------------------------------------------------------
 
