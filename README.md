@@ -91,6 +91,8 @@ src/petcare/
 3. Check that the run configuration uses the project folder as the working directory, so `data/` is found.
 4. Run `src/petcare/app/Main.java`.
 
+While registering a pet, type `cancel` at any question to stop.
+
 Set the `NO_COLOR` environment variable if the console does not show colours.
 
 ### Sample logins
@@ -118,8 +120,6 @@ Passwords are stored as plain text, as the assignment allows.
 Fields are separated by `|` and list items by `;`. Data is saved after every
 successful change and again on exit. A malformed line is reported and skipped, and it
 stays at the end of its file so it can be corrected.
-
-The sample wellness plan and appointment dates are set around **28 December 2026**.
 
 ------------------------------------------------------------------------
 
