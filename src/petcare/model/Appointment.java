@@ -29,10 +29,10 @@ public class Appointment {
     // Details that can change during the appointment.
     private final LocalDateTime appointmentDate;
     private Priority priority;
-    private AppointmentStatus status;
+    private AppointmentStatus status = AppointmentStatus.SCHEDULED;
 
     // Stores the names of attached documents.
-    private final ArrayList<String> documents;
+    private final ArrayList<String> documents = new ArrayList<>();
 
     // The fee is calculated by the service layer.
     private final double baseFee;
@@ -40,22 +40,11 @@ public class Appointment {
 
     // Creates a new Scheduled appointment after checking its information.
     public Appointment(
-            String id,
-            LocalDateTime bookingDate,
-            String ownerId,
-            String microchipNumber,
-            String assignedVetId,
-            LocalDateTime appointmentDate,
-            Priority priority,
-            double baseFee,
-            double fee
-    ) {
-        if (bookingDate == null) {
-            throw new InvalidInputException("Booking date cannot be empty.");
-        }
-        checkDateRules(bookingDate, appointmentDate,
-                priority == Priority.EMERGENCY);
-        requirePriority(priority);
+            String id, LocalDateTime bookingDate, String ownerId,
+            String microchipNumber, String assignedVetId,
+            LocalDateTime appointmentDate, Priority priority,
+            double baseFee, double fee) {
+        requireValidSchedule(bookingDate, appointmentDate, priority);
         requireValidIds(id, ownerId, microchipNumber, assignedVetId);
         requireValidBaseFee(baseFee);
 
@@ -68,8 +57,6 @@ public class Appointment {
         this.priority = priority;
         this.baseFee = baseFee;
         this.fee = fee;
-        this.documents = new ArrayList<>();
-        this.status = AppointmentStatus.SCHEDULED;
     }
 
     // Getters
@@ -215,7 +202,18 @@ public class Appointment {
         }
     }
 
-    private void requirePriority(Priority priority) {
+    private static void requireValidSchedule(
+            LocalDateTime bookingDate, LocalDateTime appointmentDate,
+            Priority priority) {
+        if (bookingDate == null) {
+            throw new InvalidInputException("Booking date cannot be empty.");
+        }
+        checkDateRules(bookingDate, appointmentDate,
+                priority == Priority.EMERGENCY);
+        requirePriority(priority);
+    }
+
+    private static void requirePriority(Priority priority) {
         if (priority == null) {
             throw new InvalidInputException("Priority cannot be empty.");
         }
@@ -229,7 +227,7 @@ public class Appointment {
         InputRules.requireStaffId(vetId);
     }
 
-    private void requireValidBaseFee(double baseFee) {
+    private static void requireValidBaseFee(double baseFee) {
         if (baseFee <= 0 || !Double.isFinite(baseFee)) {
             throw new InvalidInputException(
                     "Base fee must be greater than zero.");

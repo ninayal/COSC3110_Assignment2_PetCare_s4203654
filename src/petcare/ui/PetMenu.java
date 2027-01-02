@@ -66,6 +66,13 @@ final class PetMenu extends Menu {
         System.out.println(ConsoleColors.description(
                 "Type cancel at any question to stop."));
 
+        petService.addPet(readNewPet(owners));
+        System.out.println(
+                ConsoleColors.success("Pet registered successfully."));
+    }
+
+    // Each answer is checked before the next question is asked.
+    private Pet readNewPet(List<Owner> owners) {
         String microchip = prompts.readUntilValid(
                 "Enter microchip number: ", this::checkNewMicrochip);
         String name = prompts.readText("Enter pet name: ", "Pet name");
@@ -79,10 +86,7 @@ final class PetMenu extends Menu {
                 "Enter wellness plan expiry date (yyyy-MM-ddTHH:mm): ",
                 ConsolePrompts::parseDateTime);
 
-        petService.addPet(
-                createPet(type, microchip, name, ownerId, expiryDate));
-        System.out.println(
-                ConsoleColors.success("Pet registered successfully."));
+        return createPet(type, microchip, name, ownerId, expiryDate);
     }
 
     // A microchip must be 10 digits and not used by any other pet.

@@ -231,22 +231,19 @@ public class AppointmentService {
         if (appointment == null) {
             throw new EntityNotFoundException("Appointment not found.");
         }
-        if (user instanceof Owner owner
-                && !owner.getOwnerId().equals(appointment.getOwnerId())) {
+        if (!user.canView(appointment)) {
             throw new UnauthorizedAccessException(
                     "You can only view your own appointments.");
         }
         return appointment;
     }
 
-    // Vets may only change the appointments assigned to them.
+    // Managers may change any case, vets only their own.
     private Appointment requireOwnCase(String appointmentId) {
         auth.require(Role.MANAGER, Role.VET);
         Appointment appointment = requireAppointment(appointmentId);
 
-        if (auth.getCurrentUser() instanceof Veterinarian vet
-                && !vet.getStaffId()
-                .equals(appointment.getAssignedVetId())) {
+        if (!auth.getCurrentUser().canTreat(appointment)) {
             throw new UnauthorizedAccessException(
                     "This appointment is assigned to another veterinarian.");
         }

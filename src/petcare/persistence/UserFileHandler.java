@@ -51,7 +51,7 @@ public class UserFileHandler {
             if (user != null) {
                 users.add(user);
 
-                if (user instanceof Owner) {
+                if (!user.getOwnerFileFields().isEmpty()) {
                     linkedIds.add(user.getUserId());
                 }
             }
@@ -182,9 +182,11 @@ public class UserFileHandler {
         for (User user : users) {
             userLines.add(toUserLine(user));
 
-            if (user instanceof Owner owner) {
-                ownerLines.add(String.join("|", owner.getUserId(),
-                        owner.getOwnerId(), owner.getPhoneNumber()));
+            List<String> ownerFields = user.getOwnerFileFields();
+
+            if (!ownerFields.isEmpty()) {
+                ownerLines.add(user.getUserId() + "|"
+                        + String.join("|", ownerFields));
             }
         }
 

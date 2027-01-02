@@ -1,5 +1,6 @@
 package petcare.app;
 
+import petcare.model.ClinicRecords;
 import petcare.model.Owner;
 import petcare.persistence.AppointmentFileHandler;
 import petcare.persistence.LogFileHandler;
@@ -22,6 +23,7 @@ import petcare.service.DataService;
 import petcare.service.OwnerService;
 import petcare.service.PetService;
 import petcare.service.PricingService;
+import petcare.service.RepositoryRecords;
 import petcare.service.ReportService;
 import petcare.service.UserService;
 import petcare.ui.ConsoleMenu;
@@ -73,8 +75,10 @@ class AppContext {
             PricingService pricing) {
         AuthService auth = new AuthService(users);
         AuditService audit = new AuditService(log, auth);
-        OwnerService owners =
-                new OwnerService(users, pets, pricing, auth, audit);
+        ClinicRecords records =
+                new RepositoryRecords(users, pets, appointments);
+        OwnerService owners = new OwnerService(
+                users, pets, records, pricing, auth, audit);
         PetService petService =
                 new PetService(pets, appointments, owners, auth, audit);
 
@@ -83,7 +87,7 @@ class AppContext {
                         petService, pricing, auth, audit),
                 new ReportService(appointments, pets, users, pricing, auth),
                 audit,
-                new UserService(users, appointments, owners, auth, audit));
+                new UserService(users, records, owners, auth, audit));
     }
 
     // Lines that were skipped while loading.

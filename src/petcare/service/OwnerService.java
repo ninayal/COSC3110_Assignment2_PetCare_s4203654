@@ -1,9 +1,9 @@
 package petcare.service;
 
 import petcare.exception.DuplicateEntityException;
-import petcare.exception.EntityConstraintException;
 import petcare.exception.EntityNotFoundException;
 import petcare.model.AuditAction;
+import petcare.model.ClinicRecords;
 import petcare.model.InputRules;
 import petcare.model.Owner;
 import petcare.model.Pet;
@@ -24,6 +24,7 @@ public class OwnerService {
 
     private final UserManageable users;
     private final PetManageable pets;
+    private final ClinicRecords records;
     private final PricingService pricing;
     private final AuthService auth;
     private final AuditService audit;
@@ -31,12 +32,14 @@ public class OwnerService {
     public OwnerService(
             UserManageable users,
             PetManageable pets,
+            ClinicRecords records,
             PricingService pricing,
             AuthService auth,
             AuditService audit
     ) {
         this.users = users;
         this.pets = pets;
+        this.records = records;
         this.pricing = pricing;
         this.auth = auth;
         this.audit = audit;
@@ -124,14 +127,7 @@ public class OwnerService {
         auth.require(Role.MANAGER);
         Owner owner = requireOwner(ownerId);
 
-        boolean hasActivePet = !pets.filter(pet ->
-                        pet.getOwnerId().equals(ownerId) && pet.isActive())
-                .isEmpty();
-
-        if (hasActivePet) {
-            throw new EntityConstraintException(
-                    "Cannot delete an owner who has active pets.");
-        }
+        owner.checkCanDeactivate(records);
         users.softDelete(owner.getUserId());
         audit.record(AuditAction.SOFT_DELETE, ownerId);
     }

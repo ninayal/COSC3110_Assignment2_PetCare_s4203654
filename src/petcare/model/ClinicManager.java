@@ -1,5 +1,7 @@
 package petcare.model;
 
+import petcare.exception.EntityConstraintException;
+
 /**
  * Represents the manager of the clinic.
  *
@@ -19,6 +21,20 @@ public class ClinicManager extends Staff {
     ) {
         super(userId, username, password, fullName, email, Role.MANAGER,
                 status, staffId, shiftSchedule);
+    }
+
+    // The clinic must always keep one manager.
+    @Override
+    public void checkCanDeactivate(ClinicRecords records) {
+        if (records.countActiveManagers() == 1) {
+            throw new EntityConstraintException(
+                    "Cannot deactivate the last active manager.");
+        }
+    }
+
+    @Override
+    public boolean canTreat(Appointment appointment) {
+        return true;
     }
 
     @Override

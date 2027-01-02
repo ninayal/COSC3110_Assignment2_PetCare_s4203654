@@ -1,6 +1,9 @@
 package petcare.model;
 
+import petcare.exception.EntityConstraintException;
+
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Represents a pet owner registered with the clinic.
@@ -41,6 +44,30 @@ public class Owner extends User {
     @Override
     public String getRoleId() {
         return ownerId;
+    }
+
+    @Override
+    public List<String> getOwnerFileFields() {
+        return List.of(ownerId, phoneNumber);
+    }
+
+    @Override
+    public String getAuditTarget() {
+        return ownerId;
+    }
+
+    @Override
+    public void checkCanDeactivate(ClinicRecords records) {
+        if (records.hasActivePets(ownerId)) {
+            throw new EntityConstraintException(
+                    "Cannot delete an owner who has active pets.");
+        }
+    }
+
+    // An owner can only read appointments booked under their own ID.
+    @Override
+    public boolean canView(Appointment appointment) {
+        return ownerId.equals(appointment.getOwnerId());
     }
 
     public String getOwnerId() {

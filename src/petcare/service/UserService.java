@@ -4,7 +4,7 @@ import petcare.exception.DuplicateEntityException;
 import petcare.exception.EntityConstraintException;
 import petcare.exception.EntityNotFoundException;
 import petcare.model.AuditAction;
-import petcare.model.ClinicManager;
+import petcare.model.ClinicRecords;
 import petcare.model.InputRules;
 import petcare.model.Owner;
 import petcare.model.Role;
@@ -12,8 +12,6 @@ import petcare.model.Staff;
 import petcare.model.StaffFactory;
 import petcare.model.User;
 import petcare.model.UserStatus;
-import petcare.model.Veterinarian;
-import petcare.repository.AppointmentManageable;
 import petcare.repository.UserManageable;
 
 import java.util.List;
@@ -26,28 +24,37 @@ import java.util.List;
 public class UserService {
 
     private final UserManageable users;
-    private final AppointmentManageable appointments;
+    private final ClinicRecords records;
     private final OwnerService ownerService;
     private final AuthService auth;
     private final AuditService audit;
 
     public UserService(
             UserManageable users,
-            AppointmentManageable appointments,
+            ClinicRecords records,
             OwnerService ownerService,
             AuthService auth,
             AuditService audit
     ) {
         this.users = users;
-        this.appointments = appointments;
+        this.records = records;
         this.ownerService = ownerService;
         this.auth = auth;
         this.audit = audit;
     }
 
-    public List<User> getActiveUsers() {
+    public List<Staff> getActiveStaff() {
         auth.require(Role.MANAGER);
-        return users.filter(User::isActive);
+        return users.getByType(Staff.class).stream()
+                .filter(User::isActive)
+                .toList();
+    }
+
+    public List<Owner> getActiveOwners() {
+        auth.require(Role.MANAGER);
+        return users.getByType(Owner.class).stream()
+                .filter(User::isActive)
+                .toList();
     }
 
     public List<User> getInactiveUsers() {
@@ -107,27 +114,9 @@ public class UserService {
             throw new EntityConstraintException(
                     "You cannot deactivate your own account.");
         }
-        if (user instanceof Owner owner) {
-            // The owner rules (no active pets) are checked there.
-            ownerService.deleteOwner(owner.getOwnerId());
-            return;
-        }
-        checkCanDeactivate(user);
+        user.checkCanDeactivate(records);
         users.softDelete(userId);
-        audit.record(AuditAction.SOFT_DELETE, userId);
-    }
-
-    // The clinic must keep a manager, and open cases need their vet.
-    private void checkCanDeactivate(User user) {
-        if (user instanceof ClinicManager && countActiveManagers() == 1) {
-            throw new EntityConstraintException(
-                    "Cannot deactivate the last active manager.");
-        }
-        if (user instanceof Veterinarian vet && hasOpenAppointments(vet)) {
-            throw new EntityConstraintException(
-                    "This veterinarian still has appointments "
-                            + "that are not discharged.");
-        }
+        audit.record(AuditAction.SOFT_DELETE, user.getAuditTarget());
     }
 
     public void restoreUser(String userId) {
@@ -138,33 +127,18 @@ public class UserService {
         if (user == null || user.isActive()) {
             throw new EntityNotFoundException("Inactive account not found.");
         }
-        if (user instanceof Owner owner) {
-            ownerService.restoreOwner(owner.getOwnerId());
-            return;
-        }
         user.setStatus(UserStatus.ACTIVE);
         users.update(user);
-        audit.record(AuditAction.RESTORE, userId);
+        audit.record(AuditAction.RESTORE, user.getAuditTarget());
     }
 
     private Staff requireActiveStaff(String userId) {
         InputRules.requireUserId(userId);
 
-        if (users.getById(userId) instanceof Staff staff && staff.isActive()) {
-            return staff;
-        }
-        throw new EntityNotFoundException("Active staff account not found.");
-    }
-
-    private long countActiveManagers() {
-        return users.filter(user ->
-                user instanceof ClinicManager && user.isActive()).size();
-    }
-
-    private boolean hasOpenAppointments(Veterinarian vet) {
-        return !appointments.filter(appointment ->
-                        appointment.getAssignedVetId().equals(vet.getStaffId())
-                                && !appointment.isDischarged())
-                .isEmpty();
+        return getActiveStaff().stream()
+                .filter(staff -> staff.getUserId().equals(userId))
+                .findFirst()
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Active staff account not found."));
     }
 }

@@ -49,6 +49,31 @@ public abstract class User {
         return List.of();
     }
 
+    /** Returns the values owners.txt stores; empty for other accounts. */
+    public List<String> getOwnerFileFields() {
+        return List.of();
+    }
+
+    /** Returns the ID written to the audit log for this account. */
+    public String getAuditTarget() {
+        return userId;
+    }
+
+    /** Throws if the clinic still needs this account. */
+    public void checkCanDeactivate(ClinicRecords records) {
+        // Most accounts can be deactivated at any time.
+    }
+
+    /** Whether this user may read the appointment. */
+    public boolean canView(Appointment appointment) {
+        return true;
+    }
+
+    /** Whether this user may change the status or documents of a case. */
+    public boolean canTreat(Appointment appointment) {
+        return false;
+    }
+
     // Used after the new values were checked on a temporary object.
     public void copyAccountDetails(User checked) {
         setUsername(checked.getUsername());

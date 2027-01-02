@@ -2,8 +2,8 @@ package petcare.service;
 
 import petcare.model.Appointment;
 import petcare.model.Pet;
+import petcare.model.Role;
 import petcare.model.User;
-import petcare.model.Veterinarian;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -64,10 +64,10 @@ public class AppointmentLoadRules implements Consumer<Appointment> {
     // An open appointment also needs a veterinarian who still works here.
     private void requireVeterinarian(Appointment appointment) {
         boolean found = users.stream().anyMatch(user ->
-                user instanceof Veterinarian vet
-                        && vet.getStaffId()
+                user.getRole() == Role.VET
+                        && user.getRoleId()
                         .equals(appointment.getAssignedVetId())
-                        && (vet.isActive() || appointment.isDischarged()));
+                        && (user.isActive() || appointment.isDischarged()));
 
         if (!found) {
             throw new IllegalArgumentException(

@@ -4,7 +4,6 @@ import petcare.exception.InvalidInputException;
 import petcare.model.Owner;
 import petcare.model.Role;
 import petcare.model.Staff;
-import petcare.model.User;
 import petcare.service.AuthService;
 import petcare.service.UserService;
 
@@ -40,29 +39,29 @@ final class UserMenu extends Menu {
 
     // Passwords are never printed.
     private void viewAccounts() {
-        List<User> users = userService.getActiveUsers();
+        List<Staff> staffAccounts = userService.getActiveStaff();
+        List<Owner> owners = userService.getActiveOwners();
         ConsoleTable staffTable = new ConsoleTable("User ID", "Staff ID",
                 "Role", "Username", "Full name", "Shift", "Email");
         ConsoleTable ownerTable = new ConsoleTable("User ID", "Owner ID",
                 "Username", "Full name", "Email");
 
-        for (User user : users) {
-            if (user instanceof Staff staff) {
-                staffTable.row(user.getUserId(), staff.getStaffId(),
-                        user.getRole(), user.getUsername(),
-                        user.getFullName(), staff.getShiftSchedule(),
-                        user.getEmail());
-            } else if (user instanceof Owner owner) {
-                ownerTable.row(user.getUserId(), owner.getOwnerId(),
-                        user.getUsername(), user.getFullName(),
-                        user.getEmail());
-            }
+        for (Staff staff : staffAccounts) {
+            staffTable.row(staff.getUserId(), staff.getStaffId(),
+                    staff.getRole(), staff.getUsername(), staff.getFullName(),
+                    staff.getShiftSchedule(), staff.getEmail());
+        }
+        for (Owner owner : owners) {
+            ownerTable.row(owner.getUserId(), owner.getOwnerId(),
+                    owner.getUsername(), owner.getFullName(),
+                    owner.getEmail());
         }
         System.out.println(ConsoleColors.heading("STAFF ACCOUNTS"));
         staffTable.print();
         System.out.println(ConsoleColors.heading("OWNER ACCOUNTS"));
         ownerTable.print();
-        ConsoleDisplay.total("Active accounts", users.size());
+        ConsoleDisplay.total(
+                "Active accounts", staffAccounts.size() + owners.size());
     }
 
     private void addStaff() {

@@ -94,7 +94,7 @@ final class ActionMenu {
     private void printOption(int number, Option option) {
         String label = option.hint().isEmpty()
                 ? option.label()
-                : String.format("%-22s", option.label());
+                : String.format("%-25s", option.label());
 
         System.out.println("  " + ConsoleColors.option(
                 "[" + number + "]", label)
