@@ -169,6 +169,24 @@ public class AppointmentService {
         audit.record(AuditAction.STATUS_CHANGE, appointmentId);
     }
 
+    // Read before discharging, because the visit then adds to the spending.
+    public LoyaltyTier getTierForDischarge(String appointmentId) {
+        Appointment appointment = requireOwnCase(appointmentId);
+        Owner owner =
+                ownerService.findAnyOwnerById(appointment.getOwnerId());
+
+        if (owner == null) {
+            throw new EntityNotFoundException("Owner not found.");
+        }
+        return pricing.getTier(owner.getTotalDischargedSpending());
+    }
+
+    // The base fee after the priority multiplier, before any discount.
+    public double getPriorityFee(Appointment appointment) {
+        return pricing.getPriorityFee(
+                appointment.getBaseFee(), appointment.getPriority());
+    }
+
     // The discount uses the tier the owner had before this visit.
     private void discharge(Appointment appointment) {
         appointment.checkCanDischarge();

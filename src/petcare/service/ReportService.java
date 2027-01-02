@@ -179,10 +179,16 @@ public class ReportService {
     }
 
     // Inactive pets are included because their history still counts.
-    private boolean isSpecies(Appointment appointment, String species) {
+    // An appointment only stores the microchip, so ask the pet.
+    public String getSpecies(Appointment appointment) {
+        auth.require(Role.MANAGER, Role.VET, Role.RECEPTIONIST);
         Pet pet = pets.getById(appointment.getMicrochipNumber());
 
-        return pet != null && pet.getSpecies().equalsIgnoreCase(species);
+        return pet == null ? "-" : pet.getSpecies();
+    }
+
+    private boolean isSpecies(Appointment appointment, String species) {
+        return getSpecies(appointment).equalsIgnoreCase(species);
     }
 
     private void addTo(RevenueSummary summary, Appointment appointment) {

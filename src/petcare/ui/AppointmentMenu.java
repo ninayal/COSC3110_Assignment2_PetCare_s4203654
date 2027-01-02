@@ -7,6 +7,7 @@ import petcare.model.Role;
 import petcare.model.Veterinarian;
 import petcare.service.AppointmentFilter;
 import petcare.service.AppointmentService;
+import petcare.service.LoyaltyTier;
 import petcare.service.AuthService;
 import petcare.service.ReportService;
 
@@ -106,7 +107,7 @@ final class AppointmentMenu extends Menu {
             return;
         }
 
-        AppointmentView.table(appointments);
+        AppointmentView.table(appointments, reportService::getSpecies);
         ConsoleDisplay.total("Total appointments", appointments.size());
     }
 
@@ -128,7 +129,7 @@ final class AppointmentMenu extends Menu {
                 reportService.searchAppointments(readFilter());
 
         if (!results.isEmpty()) {
-            AppointmentView.table(results);
+            AppointmentView.table(results, reportService::getSpecies);
         }
         ConsoleDisplay.total("Matching appointments", results.size());
     }
@@ -177,13 +178,25 @@ final class AppointmentMenu extends Menu {
 
         AppointmentStatus newStatus = prompts.readChoice(
                 AppointmentStatus.values(), "Select new status: ");
+        LoyaltyTier tier = newStatus == AppointmentStatus.DISCHARGED
+                ? appointmentService.getTierForDischarge(id) : null;
         appointmentService.updateAppointmentStatus(id, newStatus);
 
         System.out.println(ConsoleColors.success(
                 "Appointment status updated successfully."));
         ConsoleDisplay.detail("New status", appointment.getStatus());
-        ConsoleDisplay.detail(
-                "Fee", ConsoleDisplay.money(appointment.getFee()));
+        showFee(appointment, tier);
+    }
+
+    // A tier is only passed when the visit has just been discharged.
+    private void showFee(Appointment appointment, LoyaltyTier tier) {
+        if (tier == null) {
+            ConsoleDisplay.detail(
+                    "Fee", ConsoleDisplay.money(appointment.getFee()));
+            return;
+        }
+        AppointmentView.dischargeBill(appointment, tier,
+                appointmentService.getPriorityFee(appointment));
     }
 
     // Upgrades the appointment priority and shows the updated fee.

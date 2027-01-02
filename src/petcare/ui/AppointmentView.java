@@ -1,7 +1,9 @@
 package petcare.ui;
 
 import petcare.model.Appointment;
+import petcare.service.LoyaltyTier;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * How appointments look on screen: one card, or a table of many.
@@ -39,21 +41,44 @@ final class AppointmentView {
         ConsoleDisplay.divider();
     }
 
-    static void table(List<Appointment> appointments) {
+    static void table(
+            List<Appointment> appointments,
+            Function<Appointment, String> speciesOf) {
         ConsoleTable table = new ConsoleTable("ID", "Date", "Owner",
-                "Microchip", "Vet", "Priority", "Status", "Fee");
+                "Microchip", "Species", "Vet", "Priority", "Status", "Fee");
 
         for (Appointment appointment : appointments) {
             table.row(appointment.getId(),
                     ConsoleDisplay.dateTime(appointment.getAppointmentDate()),
                     appointment.getOwnerId(),
                     appointment.getMicrochipNumber(),
+                    speciesOf.apply(appointment),
                     appointment.getAssignedVetId(),
                     priority(appointment),
                     status(appointment),
                     ConsoleTable.money(appointment.getFee()));
         }
         table.print();
+    }
+
+    // Shows each step from the base fee to the amount charged.
+    static void dischargeBill(
+            Appointment appointment, LoyaltyTier tier, double priorityFee) {
+        double discount = priorityFee - appointment.getFee();
+        long percent = priorityFee == 0
+                ? 0 : Math.round(discount * 100 / priorityFee);
+
+        ConsoleDisplay.detail("Base fee",
+                ConsoleDisplay.money(appointment.getBaseFee()));
+        ConsoleDisplay.detail("After priority",
+                ConsoleDisplay.money(priorityFee)
+                        + " (" + appointment.getPriority() + ")");
+        ConsoleDisplay.detail("Loyalty tier", tier);
+        ConsoleDisplay.detail("Discount",
+                ConsoleDisplay.money(discount) + " (" + percent + "%)");
+        ConsoleDisplay.detail("Final fee", ConsoleColors.colour(
+                ConsoleDisplay.money(appointment.getFee()),
+                ConsoleColors.BOLD + ConsoleColors.CREAM));
     }
 
     // The queue is already sorted, so the first column shows the order.
